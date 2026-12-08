@@ -1,0 +1,259 @@
+{
+  "schema_version": "1.0.0",
+  "name": "chapter-explained-editorial-grammar",
+  "description": "Empirically calibrated visual, narrative, pacing, and audio-mix grammar for university course explainer videos. Synthesized from quantitative telemetry across 2.58 hours (8 episodes) of broadcast editorial explainers, adapted into a 100% original, copyright-free academic visual system.",
+  "corpus_benchmarks": {
+    "hours_measured": 2.58,
+    "episodes_measured": 8,
+    "target_wpm_overall": 150,
+    "target_wpm_active_speech": 172,
+    "voice_duty_cycle_pct": 76.5,
+    "music_solo_breathers_pct": 15.7,
+    "near_silence_emphasis_pct": 7.7,
+    "questions_per_minute": 0.67,
+    "median_visual_beat_s": 2.4,
+    "mean_visual_beat_s": 4.1,
+    "shot_duration_distribution": {
+      "under_2s_accent_pct": 10.5,
+      "2s_to_5s_core_pct": 67.5,
+      "over_5s_diagram_build_pct": 22.0
+    },
+    "decile_cuts_per_minute_curve": [21.0, 18.4, 13.5, 13.7, 13.0, 11.8, 14.9, 13.6, 13.8, 12.5],
+    "decile_wpm_curve": [142, 150, 154, 159, 160, 152, 160, 156, 158, 110],
+    "audio_mix": {
+      "voice_over_bed_lead_db": 13.2,
+      "music_bed_active_pct": 58.3,
+      "music_swell_on_breather_db": 2.9,
+      "silence_drop_before_punchline": true
+    },
+    "luminance_rhythm_pct": {
+      "dark_canvas": 29.3,
+      "mid_tone_media": 48.9,
+      "bright_paper_canvas": 21.8
+    }
+  },
+  "narrative_acts": [
+    {
+      "act": "cold_open",
+      "timeline_pct": [0, 12],
+      "target_beats_per_min": 19,
+      "target_wpm": 145,
+      "music_mode": "pulse_build",
+      "pedagogical_rule": "Never open with 'In this chapter we will study...'. Open with a surprising paradox, vivid real-world stake, or counterintuitive statistic that makes the student care BEFORE naming the formal theory."
+    },
+    {
+      "act": "title_sting",
+      "timeline_pct": [12, 15],
+      "duration_s": 3.0,
+      "music_mode": "sting_resolve",
+      "pedagogical_rule": "Clean animated title card with sweeping accent underline + chapter/course tag + crisp procedural audio sting."
+    },
+    {
+      "act": "foundations_and_mechanism",
+      "timeline_pct": [15, 60],
+      "target_beats_per_min": 13,
+      "target_wpm": 156,
+      "music_mode": "intermittent_bed",
+      "pedagogical_rule": "Teach intuition first, formal terminology second. Alternate between primary-source textbook highlights, step-by-step diagrams (matrices, ladders, causal flows), and animated data charts. Hold 6-9s on multi-step reveals while sub-elements animate every 1.5-2.5s."
+    },
+    {
+      "act": "rehook_nuance_and_limits",
+      "timeline_pct": [60, 78],
+      "target_beats_per_min": 15,
+      "target_wpm": 158,
+      "music_mode": "dropout_then_lift",
+      "pedagogical_rule": "Spike rhythmic energy back up with a blurred-backdrop SectionQuestionCard. Introduce edge cases, competing theories, historical failures, or real-world limitations."
+    },
+    {
+      "act": "synthesis_and_exam_anchor",
+      "timeline_pct": [78, 100],
+      "target_beats_per_min": 12.5,
+      "target_wpm": 140,
+      "music_mode": "warm_resolve",
+      "pedagogical_rule": "Tie directly back to the cold-open paradox. Land a scannable IconRowStrip or SummaryRecap with 4-6 crisp takeaways the student can recall on an exam."
+    }
+  ],
+  "visual_worlds": {
+    "charcoal_lab": {
+      "best_for": ["biology", "medicine", "physics", "neuroscience", "chemistry", "genetics"],
+      "background": "#15171A",
+      "surface": "#1F2329",
+      "texture": "film_grain_crosshatch",
+      "ink": "#F3F4F6",
+      "muted_ink": "#9CA3AF",
+      "accent_primary": "#00D4B8",
+      "accent_secondary": "#FF6B57",
+      "highlight_text": "#0B1114",
+      "font_display": "Space Grotesk, Inter, system-ui, sans-serif",
+      "font_serif": "Newsreader, Georgia, serif",
+      "font_mono": "JetBrains Mono, Consolas, monospace"
+    },
+    "archival_paper": {
+      "best_for": ["economics", "history", "law", "sociology", "political_science", "philosophy", "business"],
+      "background": "#F5F2EB",
+      "surface": "#FFFFFF",
+      "texture": "graph_paper_grain",
+      "ink": "#18181B",
+      "muted_ink": "#52525B",
+      "accent_primary": "#2563EB",
+      "accent_secondary": "#DC2626",
+      "highlight_text": "#FFFFFF",
+      "font_display": "Space Grotesk, Inter, system-ui, sans-serif",
+      "font_serif": "Newsreader, Georgia, serif",
+      "font_mono": "JetBrains Mono, Consolas, monospace"
+    },
+    "blueprint_matrix": {
+      "best_for": ["computer_science", "ai", "mathematics", "engineering", "data_science", "cryptography"],
+      "background": "#10121A",
+      "surface": "#191C2B",
+      "texture": "binary_dot_matrix",
+      "ink": "#F8FAFC",
+      "muted_ink": "#94A3B8",
+      "accent_primary": "#7C3AED",
+      "accent_secondary": "#38BDF8",
+      "highlight_text": "#FFFFFF",
+      "font_display": "Space Grotesk, Inter, system-ui, sans-serif",
+      "font_serif": "Newsreader, Georgia, serif",
+      "font_mono": "JetBrains Mono, Consolas, monospace"
+    },
+    "editorial_botanical": {
+      "best_for": ["ecology", "psychology", "anthropology", "literature", "geography", "climate"],
+      "background": "#F6EFE6",
+      "surface": "#FFFDF9",
+      "texture": "warm_paper_speckle",
+      "ink": "#1C1917",
+      "muted_ink": "#57534E",
+      "accent_primary": "#15803D",
+      "accent_secondary": "#C2410C",
+      "highlight_text": "#FFFFFF",
+      "font_display": "Space Grotesk, Inter, system-ui, sans-serif",
+      "font_serif": "Newsreader, Georgia, serif",
+      "font_mono": "JetBrains Mono, Consolas, monospace"
+    }
+  },
+  "visual_primitives": [
+    {
+      "type": "kinetic_hook",
+      "purpose": "High-impact cold-open phrase punch or startling stat with kinetic word stagger",
+      "ideal_duration_s": [2.2, 4.5],
+      "required_fields": ["kicker", "headline", "highlight_word"]
+    },
+    {
+      "type": "title_card",
+      "purpose": "Original academic chapter title with sweeping hand-drawn underline reveal",
+      "ideal_duration_s": [2.5, 4.0],
+      "required_fields": ["title", "subtitle", "course_tag"]
+    },
+    {
+      "type": "section_question",
+      "purpose": "Blurred-backdrop transition posing a curiosity-resetting question every 60-90s",
+      "ideal_duration_s": [2.2, 3.8],
+      "required_fields": ["question", "chapter_num"]
+    },
+    {
+      "type": "source_highlight",
+      "purpose": "Realistic textbook/journal page where a translucent highlighter sweeps across the exact thesis line",
+      "ideal_duration_s": [4.5, 8.0],
+      "required_fields": ["publication", "paper_title", "author_line", "paragraph", "highlight_phrase"]
+    },
+    {
+      "type": "quote_headline",
+      "purpose": "Editorial headline/definition card with one pivotal term boxed in the primary accent",
+      "ideal_duration_s": [3.5, 6.0],
+      "required_fields": ["source", "headline", "highlight_word", "meta"]
+    },
+    {
+      "type": "line_chart",
+      "purpose": "SVG stroke-animated trend line with hollow endpoint nodes, direct end labels, and optional delta bracket",
+      "ideal_duration_s": [5.0, 9.0],
+      "required_fields": ["title", "x_labels", "series", "source"]
+    },
+    {
+      "type": "bar_chart",
+      "purpose": "Centered pill header + damped spring vertical or horizontal bars with clean source footer",
+      "ideal_duration_s": [4.5, 8.0],
+      "required_fields": ["title", "items", "unit", "source"]
+    },
+    {
+      "type": "scale_callout",
+      "purpose": "Logarithmic or order-of-magnitude scale boxed sharply over a softly blurred chart backdrop",
+      "ideal_duration_s": [3.5, 6.0],
+      "required_fields": ["title", "steps", "active_index", "caption"]
+    },
+    {
+      "type": "matrix_2x2",
+      "purpose": "Progressive 2x2 conceptual framework (vertical split first, then horizontal split, then quadrant spotlight)",
+      "ideal_duration_s": [5.5, 9.0],
+      "required_fields": ["title", "x_left", "x_right", "y_top", "y_bottom", "quadrants", "active_quadrant"]
+    },
+    {
+      "type": "timeline",
+      "purpose": "Horizontal ink-stroke chronology with milestone ticks, era pill badge, and smooth focal pan",
+      "ideal_duration_s": [5.0, 8.5],
+      "required_fields": ["title", "events", "highlight_index"]
+    },
+    {
+      "type": "abstraction_ladder",
+      "purpose": "Vertical hierarchy spine (low -> high) with dotted leader lines to color-coded layer badges",
+      "ideal_duration_s": [5.5, 9.5],
+      "required_fields": ["title", "bottom_label", "top_label", "layers", "active_index"]
+    },
+    {
+      "type": "causal_flow",
+      "purpose": "Circular/pill concept nodes connected by animated vector arrows & dotted annotations",
+      "ideal_duration_s": [5.0, 8.5],
+      "required_fields": ["title", "nodes", "edges"]
+    },
+    {
+      "type": "proportional_compare",
+      "purpose": "Proportional area circles or repeating icon array showing dramatic ratios (e.g., 1% vs 99%)",
+      "ideal_duration_s": [4.0, 7.0],
+      "required_fields": ["title", "primary_label", "primary_pct", "secondary_label", "caption"]
+    },
+    {
+      "type": "comparison_split",
+      "purpose": "Clean A | B full-canvas contrast or side-by-side structured comparison cards",
+      "ideal_duration_s": [4.5, 7.5],
+      "required_fields": ["left_title", "left_points", "right_title", "right_points"]
+    },
+    {
+      "type": "data_table_leader",
+      "purpose": "Two pill column headers with crisp rows and angled circuit-style leader lines",
+      "ideal_duration_s": [4.5, 7.5],
+      "required_fields": ["left_header", "right_header", "rows", "source"]
+    },
+    {
+      "type": "code_or_formula",
+      "purpose": "Step-by-step mathematical equation or syntax-highlighted code spotlight with inline annotations",
+      "ideal_duration_s": [5.5, 9.5],
+      "required_fields": ["title", "mode", "lines", "active_line", "annotation"]
+    },
+    {
+      "type": "radial_venn_gauge",
+      "purpose": "Overlapping translucent hatched circles inside an animated circular arc gauge + dotted callout",
+      "ideal_duration_s": [4.5, 7.5],
+      "required_fields": ["title", "factors", "metric_label", "metric_value_pct"]
+    },
+    {
+      "type": "icon_summary_strip",
+      "purpose": "4-6 circular vector icons in a horizontal row with crisp uppercase takeaways for exam recall",
+      "ideal_duration_s": [5.0, 8.5],
+      "required_fields": ["title", "items"]
+    }
+  ],
+  "typography_and_layout_rules": {
+    "canvas_px": [1920, 1080],
+    "safe_margin_px": 110,
+    "max_words_on_screen_standard": 18,
+    "max_words_on_screen_source_doc": 75,
+    "source_citation_required_on_charts": true,
+    "never_use_flat_pure_black": true,
+    "minimum_motion_easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "prohibited_elements": [
+      "Vox wordmark, logo, or yellow corner tag",
+      "Netflix N logo, intro animation, or ta-dum audio sting",
+      "Copyrighted broadcast footage, news clips, or commercial music tracks",
+      "Generic PowerPoint bullet walls (>4 bullets or >18 words outside source_highlight)"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# Media & reference files
+*.mkv
+*.mp4
+*.mov
+*.avi
+*.webm
+*.srt
+*.vtt
+*.wav
+*.mp3
+*.m4a
+
+# Python & Node artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+dist/
+build/
+*.egg-info/
+
+# Local builds, examples, caches & secrets
+examples/
+output/
+assets_cache/
+_assets_cache/
+_shared_cache/
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db

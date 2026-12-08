@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter Explained — Full-Bleed Editorial Collage Stage</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&display=swap');
+
+  :root {
+    --bg: #14161A;
+    --paper: #F4EFE4;
+    --ink: #141416;
+    --muted: #52525B;
+    --crimson: #9B1C1C;
+    --crimson-bright: #DC2626;
+    --cobalt: #1E3A8A;
+    --cobalt-bright: #2563EB;
+    --amber: #D97706;
+    --amber-glow: #F59E0B;
+    --font-display: 'Barlow Condensed', 'Impact', 'Arial Narrow', system-ui, sans-serif;
+    --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #090A0D;
+    color: #F8FAFC;
+    font-family: var(--font-sans);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.render-mode { background: var(--bg); display: block; }
+  body.render-mode #player-chrome { display: none !important; }
+  body.render-mode #viewport-wrap {
+    width: 1920px; height: 1080px;
+    transform: none !important;
+    box-shadow: none; border-radius: 0;
+  }
+
+  #viewport-wrap {
+    width: 1920px; height: 1080px;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+    transform-origin: center center;
+    box-shadow: 0 36px 100px rgba(0,0,0,0.8);
+    border-radius: 6px;
+  }
+
+  /* Full-bleed editorial world & global tactile film overlays */
+  #world {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 50% 50%;
+    z-index: 2;
+  }
+
+  #fx-halftone {
+    position: absolute; inset: 0; z-index: 20; pointer-events: none;
+    background-image: radial-gradient(rgba(0,0,0,0.14) 1px, transparent 1px);
+    background-size: 6px 6px;
+    opacity: 0.22;
+    mix-blend-mode: multiply;
+  }
+  #fx-vignette {
+    position: absolute; inset: 0; z-index: 21; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(8,8,10,0.42) 100%);
+  }
+  #fx-grain {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: 22; pointer-events: none; opacity: 0.085; mix-blend-mode: overlay;
+  }
+
+  /* Reusable high-craft editorial primitives (real assets + printed statutes, NEVER programmer-art boxes) */
+  .act-layer {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+  }
+
+  .paper-bg {
+    background-color: var(--paper);
+    background-size: cover;
+    background-position: center;
+  }
+
+  .cutout-img {
+    position: absolute;
+    object-fit: contain;
+    user-select: none;
+    pointer-events: none;
+    filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.36));
+  }
+
+  /* Authentic printed legal code / textbook torn-paper clipping */
+  .statute-cutout {
+    position: absolute;
+    background: #FCF9F2;
+    color: #18181B;
+    padding: 44px 52px 48px;
+    font-family: var(--font-serif);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.44), inset 0 0 0 1px rgba(24,24,27,0.12);
+    border-top: 8px solid var(--crimson);
+    /* Subtle organic torn bottom paper edge */
+    clip-path: polygon(
+      0% 0%, 100% 0%, 100% 96%, 94% 99%, 88% 96%, 81% 99.5%, 74% 96.5%,
+      66% 99%, 59% 96%, 51% 99.5%, 44% 96.5%, 36% 99%, 28% 96%, 20% 99.5%,
+      12% 96.5%, 5% 99%, 0% 96%
+    );
+  }
+  .statute-masthead {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #52525B;
+    border-bottom: 2px solid #18181B;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .statute-art {
+    font-family: var(--font-display);
+    font-size: 46px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #18181B;
+    margin-bottom: 14px;
+    line-height: 1.05;
+  }
+  .statute-body {
+    font-size: 31px;
+    line-height: 1.48;
+    color: #27272A;
+  }
+  .marker-hl {
+    position: relative;
+    display: inline;
+    background-image: linear-gradient(90deg, rgba(245, 158, 11, 0.52) 0%, rgba(245, 158, 11, 0.52) 100%);
+    background-repeat: no-repeat;
+    background-size: 0% 92%;
+    background-position: 0 65%;
+    padding: 2px 6px;
+    font-weight: 700;
+    color: #111111;
+  }
+
+  .display-hero {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.92;
+  }
+
+  .editorial-kicker {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 8px 22px;
+    border-radius: 3px;
+  }
+
+  .iconify-wrap svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Dynamic connector overlay SVG computed from real DOM bounding boxes */
+  #dynamic-connectors {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+    pointer-events: none; z-index: 15;
+  }
+
+  /* Hybrid AI video plate support */
+  .video-plate {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none;
+  }
+
+  /* Optional captions (OFF by default) */
+  #caption-bar {
+    position: absolute; bottom: 26px; left: 0; right: 0;
+    z-index: 30; display: flex; justify-content: center; pointer-events: none;
+  }
+  #caption-pill {
+    display: none;
+    background: rgba(12, 14, 18, 0.84);
+    color: #F8FAFC;
+    font-size: 26px; font-weight: 600;
+    padding: 10px 26px; border-radius: 6px;
+    backdrop-filter: blur(8px);
+  }
+
+  /* Player chrome */
+  #player-chrome {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    width: min(980px, 92vw);
+    background: rgba(16, 18, 22, 0.92);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px; padding: 11px 16px;
+    display: flex; align-items: center; gap: 14px;
+    z-index: 99; backdrop-filter: blur(12px);
+    color: #F3F4F6;
+  }
+  .ctrl-btn {
+    background: rgba(255,255,255,0.11); color: #fff; border: none;
+    border-radius: 7px; padding: 8px 15px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.22); }
+  .ctrl-btn.primary { background: var(--amber); color: #111; }
+  #scrubber { flex: 1; accent-color: var(--amber); cursor: pointer; }
+  #time-label { font-family: monospace; font-size: 14px; color: #CBD5E1; min-width: 115px; text-align: right; }
+</style>
+</head>
+<body>
+<div id="viewport-wrap">
+  <div id="world"></div>
+  <svg id="dynamic-connectors" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="fx-halftone"></div>
+  <div id="fx-vignette"></div>
+  <svg id="fx-grain" xmlns="http://www.w3.org/2000/svg">
+    <filter id="grainF">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#grainF)" />
+  </svg>
+  <div id="caption-bar"><div id="caption-pill"></div></div>
+</div>
+
+<div id="player-chrome">
+  <button id="btn-play" class="ctrl-btn primary">Play</button>
+  <input id="scrubber" type="range" min="0" max="10" step="0.01" value="0" />
+  <span id="time-label">00:00 / 00:00</span>
+  <button id="btn-cc" class="ctrl-btn">CC: Off</button>
+  <button id="btn-fs" class="ctrl-btn">Fullscreen</button>
+</div>
+<audio id="audio-el" preload="auto"></audio>
+
+<script>
+__GSAP_INLINE_BUNDLE__
+</script>
+
+<script>
+const PAYLOAD = __CHOREO_PAYLOAD__;
+const ASSETS = PAYLOAD.assets || {};
+const WORDS = PAYLOAD.words || [];
+const CUES = PAYLOAD.cues || {};
+const TOTAL_DUR = PAYLOAD.total_duration_s || 10;
+const PARAMS = new URLSearchParams(location.search);
+const IS_RENDER = PARAMS.get('render') === '1' || PARAMS.has('t');
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !IS_RENDER;
+
+if (IS_RENDER) document.body.classList.add('render-mode');
+
+CustomBounce.create('editorialSlam', { strength: 0.35, squash: 1.8, squashID: 'editorialSlam-squash' });
+CustomWiggle.create('collageJiggle', { wiggles: 3, type: 'easeOut' });
+
+const worldEl = document.getElementById('world');
+const connSvg = document.getElementById('dynamic-connectors');
+
+// ============================================================================
+// EDITORIAL STAGE API (G) — Real assets + 12fps posterized collage + DOM connectors
+// ============================================================================
+const G = {
+  assets: ASSETS,
+
+  at(name, offset = 0, fallback = 0) {
+    if (CUES[name] !== undefined) return Math.max(0, CUES[name] + offset);
+    const target = String(name).toLowerCase().trim();
+    const parts = target.split(/\s+/);
+    for (let i = 0; i <= WORDS.length - parts.length; i++) {
+      let ok = true;
+      for (let j = 0; j < parts.length; j++) {
+        const w = WORDS[i + j].word.toLowerCase().replace(/[^a-z0-9à-ÿ'-]/gi, '');
+        if (!w.startsWith(parts[j].replace(/[^a-z0-9à-ÿ'-]/gi, ''))) { ok = false; break; }
+      }
+      if (ok) return Math.max(0, WORDS[i].start + offset);
+    }
+    return Math.max(0, fallback + offset);
+  },
+
+  /** 12fps posterized stop-motion paper-collage pop entrance */
+  collagePop(tl, sel, atTime, opts = {}) {
+    const rot = opts.rot ?? 0;
+    const fromRot = rot + (opts.tiltDelta ?? -7);
+    const dur = opts.dur ?? 0.42;
+    return tl.fromTo(
+      sel,
+      { autoAlpha: 0, scale: opts.fromScale ?? 0.84, y: opts.fromY ?? 54, rotation: fromRot },
+      { autoAlpha: 1, scale: opts.scale ?? 1, y: 0, rotation: rot, duration: dur, ease: opts.ease || 'back.out(1.5)' },
+      atTime
+    );
+  },
+
+  /** Animated felt-tip highlighter sweep across .marker-hl inside printed statute cards */
+  highlightText(tl, sel, atTime, dur = 0.75) {
+    return tl.to(sel, { backgroundSize: '100% 92%', duration: dur, ease: 'power2.out' }, atTime);
+  },
+
+  /** Dramatic editorial camera shake (e.g., on gavel impact or slam) */
+  impactShake(tl, targetSel, atTime, amp = 10) {
+    return tl
+      .to(targetSel, { x: -amp, y: amp * 0.6, duration: 0.05 }, atTime)
+      .to(targetSel, { x: amp * 0.7, y: -amp * 0.5, duration: 0.05 }, atTime + 0.05)
+      .to(targetSel, { x: -amp * 0.35, y: amp * 0.25, duration: 0.05 }, atTime + 0.1)
+      .to(targetSel, { x: 0, y: 0, duration: 0.08, ease: 'power2.out' }, atTime + 0.15);
+  },
+
+  /** Compute a connector path DYNAMICALLY from actual DOM bounding boxes (never hardcoded guesses!) */
+  connectElements(id, fromSel, toSel, color = '#18181B', strokeWidth = 5) {
+    const a = document.querySelector(fromSel);
+    const b = document.querySelector(toSel);
+    if (!a || !b) return null;
+    const wb = worldEl.getBoundingClientRect();
+    const sc = wb.width / 1920;
+    const ra = a.getBoundingClientRect();
+    const rb = b.getBoundingClientRect();
+    const ax = (ra.right - wb.left) / sc;
+    const ay = ((ra.top + ra.bottom) / 2 - wb.top) / sc;
+    const bx = (rb.left - wb.left) / sc;
+    const by = ((rb.top + rb.bottom) / 2 - wb.top) / sc;
+    const mx = (ax + bx) / 2;
+    const d = `M ${ax.toFixed(1)} ${ay.toFixed(1)} C ${mx.toFixed(1)} ${ay.toFixed(1)}, ${mx.toFixed(1)} ${by.toFixed(1)}, ${bx.toFixed(1)} ${by.toFixed(1)}`;
+    let p = connSvg.querySelector('#' + id);
+    if (!p) {
+      p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.id = id;
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke-linecap', 'round');
+      connSvg.appendChild(p);
+    }
+    p.setAttribute('d', d);
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', String(strokeWidth));
+    return p;
+  },
+};
+
+const masterTl = gsap.timeline({ paused: true });
+
+// Scene module injected here: defines `buildEditorialScene(worldEl, tl, G)`
+__SCENE_CODE__
+
+buildEditorialScene(worldEl, masterTl, G);
+
+if (masterTl.duration() < TOTAL_DUR) {
+  masterTl.to({}, { duration: Math.max(0.01, TOTAL_DUR - masterTl.duration()) }, masterTl.duration());
+}
+
+let showCaptions = false;
+const captionPill = document.getElementById('caption-pill');
+
+function updateCaptionAt(t) {
+  if (showCaptions && WORDS.length) {
+    let cur = 0;
+    for (let i = 0; i < WORDS.length; i++) if (t >= WORDS[i].start) cur = i;
+    const s = Math.floor(cur / 9) * 9;
+    const chunk = WORDS.slice(s, s + 9);
+    captionPill.style.display = 'block';
+    captionPill.innerHTML = chunk.map((w, j) =>
+      `<span style="${(s+j)===cur ? 'color:var(--amber-glow);font-weight:800;' : ''}">${w.word}</span>`
+    ).join(' ');
+  } else {
+    captionPill.style.display = 'none';
+  }
+}
+
+window.anim = {
+  tl: masterTl,
+  duration: TOTAL_DUR,
+  seek(t) {
+    const ct = Math.max(0, Math.min(TOTAL_DUR, Number(t) || 0));
+    masterTl.pause();
+    masterTl.time(ct, false);
+    updateCaptionAt(ct);
+  },
+  play(from) {
+    if (from !== undefined) masterTl.time(from, false);
+    masterTl.play();
+  },
+  pause() { masterTl.pause(); },
+};
+window.renderAtTime = (t) => window.anim.seek(t);
+
+function fitViewport() {
+  if (IS_RENDER) return;
+  const scale = Math.min((window.innerWidth - 36) / 1920, (window.innerHeight - 108) / 1080);
+  document.getElementById('viewport-wrap').style.transform = `translateY(-36px) scale(${Math.max(0.2, scale)})`;
+}
+window.addEventListener('resize', fitViewport);
+fitViewport();
+
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+if (PARAMS.has('t')) {
+  window.anim.seek(parseFloat(PARAMS.get('t')) || 0);
+} else if (!IS_RENDER) {
+  const audio = document.getElementById('audio-el');
+  audio.src = PAYLOAD.audioSrc;
+  const scrubber = document.getElementById('scrubber');
+  scrubber.max = TOTAL_DUR;
+  const btnPlay = document.getElementById('btn-play');
+  const timeLbl = document.getElementById('time-label');
+
+  btnPlay.onclick = () => {
+    if (audio.paused) { audio.play(); btnPlay.textContent = 'Pause'; }
+    else { audio.pause(); btnPlay.textContent = 'Play'; }
+  };
+  document.getElementById('btn-cc').onclick = e => {
+    showCaptions = !showCaptions;
+    e.target.textContent = 'CC: ' + (showCaptions ? 'On' : 'Off');
+    updateCaptionAt(audio.currentTime || 0);
+  };
+  document.getElementById('btn-fs').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+  scrubber.oninput = () => {
+    const t = Number(scrubber.value);
+    audio.currentTime = t;
+    window.anim.seek(t);
+  };
+  window.addEventListener('keydown', e => {
+    if (e.target && e.target.closest && e.target.closest('input,button')) return;
+    if (e.code === 'Space') { e.preventDefault(); btnPlay.click(); }
+    if (e.key.toLowerCase() === 'c') document.getElementById('btn-cc').click();
+    if (e.key.toLowerCase() === 'f') document.getElementById('btn-fs').click();
+  });
+
+  function loop() {
+    const t = audio.currentTime || 0;
+    if (!audio.paused) {
+      scrubber.value = t;
+      if (!REDUCED_MOTION) window.anim.seek(t);
+      else updateCaptionAt(t);
+    }
+    timeLbl.textContent = `${fmt(t)} / ${fmt(TOTAL_DUR)}`;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.anim.seek(REDUCED_MOTION ? TOTAL_DUR * 0.95 : 0);
+} else {
+  window.anim.seek(0);
+}
+
+document.documentElement.dataset.ready = '1';
+window.__STAGE_READY = true;
+</script>
+</body>
+</html>

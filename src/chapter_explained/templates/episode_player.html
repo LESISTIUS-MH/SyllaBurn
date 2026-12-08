@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter Explained — Full Episode Player</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0B0D12; color: #F5F2EB;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  header {
+    height: 54px; padding: 0 20px;
+    background: #12151E; border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-shrink: 0;
+  }
+  .ep-meta { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .ep-badge {
+    background: #2563EB; color: #fff; font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 4px 10px; border-radius: 4px; text-transform: uppercase; flex-shrink: 0;
+  }
+  .ep-title {
+    font-family: 'Oswald', sans-serif; font-size: 21px; letter-spacing: 0.03em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hdr-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .ep-dur { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #94A3B8; }
+  .btn {
+    background: rgba(255,255,255,0.08); color: #F8FAFC; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 7px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { background: rgba(255,255,255,0.16); }
+  .btn.active { background: #2563EB; border-color: #3B82F6; }
+
+  main { flex: 1; display: flex; min-height: 0; position: relative; }
+  #stage-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #act-frame { flex: 1; width: 100%; border: none; background: #0D0E11; }
+
+  /* YouTube-style clickable chapter bar */
+  #chapter-strip {
+    background: #12151E; border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 10px 16px; display: flex; gap: 8px; overflow-x: auto; flex-shrink: 0;
+  }
+  .chap-btn {
+    background: #1B202C; border: 1px solid rgba(255,255,255,0.1); color: #CBD5E1;
+    border-radius: 8px; padding: 8px 14px; cursor: pointer; text-align: left;
+    min-width: 170px; transition: all 0.15s ease; flex-shrink: 0;
+  }
+  .chap-btn:hover { border-color: #60A5FA; color: #fff; }
+  .chap-btn.active { background: #1E3A8A; border-color: #3B82F6; color: #fff; }
+  .chap-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #93C5FD; display: block; margin-bottom: 2px; }
+  .chap-name { font-size: 13px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+
+  /* Academic Coverage Checklist Sidebar */
+  #coverage-drawer {
+    width: 340px; background: #12151E; border-left: 1px solid rgba(255,255,255,0.08);
+    padding: 16px; overflow-y: auto; flex-shrink: 0; display: none;
+  }
+  #coverage-drawer.open { display: block; }
+  #coverage-drawer h3 {
+    font-family: 'Oswald', sans-serif; font-size: 18px; letter-spacing: 0.04em;
+    margin-bottom: 4px; color: #F5F2EB;
+  }
+  .cov-sub { font-size: 12px; color: #94A3B8; margin-bottom: 14px; }
+  .cov-item {
+    background: #1A1F2B; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s;
+  }
+  .cov-item:hover { border-color: #F59E0B; }
+  .cov-tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #F59E0B;
+    display: inline-block; margin-bottom: 3px;
+  }
+  .cov-txt { font-size: 13px; color: #E2E8F0; line-height: 1.35; }
+</style>
+</head>
+<body>
+<header>
+  <div class="ep-meta">
+    <span class="ep-badge" id="ep-course">COURSE</span>
+    <span class="ep-title" id="ep-title">Episode Title</span>
+  </div>
+  <div class="hdr-actions">
+    <span class="ep-dur" id="ep-dur">00:00</span>
+    <button class="btn" id="btn-prev">◀ Vorige akte</button>
+    <button class="btn" id="btn-next">Volgende akte ▶</button>
+    <button class="btn" id="btn-cov">Leerstof-index (0)</button>
+  </div>
+</header>
+
+<main>
+  <div id="stage-col">
+    <iframe id="act-frame" title="Act Player"></iframe>
+    <div id="chapter-strip"></div>
+  </div>
+  <aside id="coverage-drawer">
+    <h3>Academische Dekking</h3>
+    <p class="cov-sub">Klik een begrip of wetsartikel om direct naar de juiste akte te springen.</p>
+    <div id="cov-list"></div>
+  </aside>
+</main>
+
+<script>
+const EP = __EPISODE_PAYLOAD__;
+const ACTS = EP.acts || [];
+const CHECKLIST = EP.coverage_checklist || [];
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+document.getElementById('ep-course').textContent = EP.course || 'EXPLAINED EPISODE';
+document.getElementById('ep-title').textContent = EP.title || 'Full Chapter Episode';
+document.getElementById('ep-dur').textContent = `${ACTS.length} akten · ${fmt(EP.total_duration_s || 0)}`;
+document.getElementById('btn-cov').textContent = `Leerstof-index (${CHECKLIST.length})`;
+
+const strip = document.getElementById('chapter-strip');
+const frame = document.getElementById('act-frame');
+let currentIdx = 0;
+
+function loadAct(idx) {
+  if (idx < 0 || idx >= ACTS.length) return;
+  currentIdx = idx;
+  const act = ACTS[idx];
+  frame.src = act.player_rel;
+  document.querySelectorAll('.chap-btn').forEach((el, i) => el.classList.toggle('active', i === idx));
+}
+
+ACTS.forEach((act, idx) => {
+  const b = document.createElement('button');
+  b.className = 'chap-btn';
+  b.innerHTML = `<span class="chap-num">${fmt(act.start_s || 0)} · ${fmt(act.duration_s || 0)}</span><span class="chap-name">${act.title}</span>`;
+  b.onclick = () => loadAct(idx);
+  strip.appendChild(b);
+});
+
+const covList = document.getElementById('cov-list');
+CHECKLIST.forEach(item => {
+  const actIdx = ACTS.findIndex(a => a.id === item.act);
+  const actLabel = actIdx >= 0 ? ACTS[actIdx].title : item.act;
+  const div = document.createElement('div');
+  div.className = 'cov-item';
+  div.innerHTML = `<span class="cov-tag">✓ ${actLabel}</span><div class="cov-txt">${item.concept}</div>`;
+  div.onclick = () => { if (actIdx >= 0) loadAct(actIdx); };
+  covList.appendChild(div);
+});
+
+document.getElementById('btn-prev').onclick = () => loadAct(currentIdx - 1);
+document.getElementById('btn-next').onclick = () => loadAct(currentIdx + 1);
+document.getElementById('btn-cov').onclick = (e) => {
+  const d = document.getElementById('coverage-drawer');
+  d.classList.toggle('open');
+  e.target.classList.toggle('active', d.classList.contains('open'));
+};
+
+if (ACTS.length) loadAct(0);
+</script>
+</body>
+</html>

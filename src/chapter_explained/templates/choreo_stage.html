@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter Explained — GSAP Single-Timeline Stage</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Newsreader:ital,wght@0,500;0,600;0,700;1,400&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+  :root {
+    --bg: #13151A;
+    --surface: #1C2028;
+    --ink: #F5F2EB;
+    --muted: #9CA3AF;
+    --accent: #2563EB;
+    --accent2: #E11D48;
+    --hl-text: #FFFFFF;
+    --font-hero: 'Oswald', 'Space Grotesk', system-ui, sans-serif;
+    --font-editorial: 'Playfair Display', 'Newsreader', Georgia, serif;
+    --font-display: 'Space Grotesk', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-serif: 'Newsreader', Georgia, serif;
+    --font-mono: 'JetBrains Mono', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0D0E11;
+    color: var(--ink);
+    font-family: var(--font-display);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.render-mode { background: var(--bg); display: block; }
+  body.render-mode #player-chrome { display: none !important; }
+  body.render-mode #viewport-wrap {
+    width: 1920px; height: 1080px;
+    transform: none !important;
+    box-shadow: none; border-radius: 0;
+  }
+
+  #viewport-wrap {
+    width: 1920px; height: 1080px;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+    transform-origin: center center;
+    box-shadow: 0 32px 96px rgba(0,0,0,0.75);
+    border-radius: 6px;
+  }
+
+  #bg-texture, #bg-vignette, #grain-svg, #scene-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  #bg-texture { pointer-events: none; z-index: 1; }
+  #bg-vignette {
+    pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(28,25,23,0.11) 100%);
+  }
+  .dark-theme #bg-vignette {
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.42) 100%);
+  }
+  #grain-svg { opacity: 0.055; pointer-events: none; z-index: 3; mix-blend-mode: multiply; }
+  .dark-theme #grain-svg { mix-blend-mode: overlay; opacity: 0.08; }
+
+  .tex-warm_paper_speckle {
+    background-image:
+      radial-gradient(rgba(28,25,23,0.06) 1px, transparent 1px),
+      linear-gradient(rgba(28,25,23,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(28,25,23,0.025) 1px, transparent 1px);
+    background-size: 20px 20px, 48px 48px, 48px 48px;
+  }
+  .tex-graph_paper_grain {
+    background-image:
+      linear-gradient(rgba(24,24,27,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(24,24,27,0.055) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .tex-film_grain_crosshatch {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .tex-binary_dot_matrix {
+    background-image: radial-gradient(rgba(148,163,184,0.14) 1.25px, transparent 1.25px);
+    background-size: 24px 24px;
+  }
+
+  #scene-svg { z-index: 4; display: block; }
+
+  /* Editorial SVG typography classes */
+  .term-hero {
+    font-family: var(--font-hero);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .term-editorial {
+    font-family: var(--font-editorial);
+    font-weight: 900;
+    letter-spacing: -0.015em;
+  }
+  .term-label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: var(--ink);
+  }
+  .term-mono {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .term-serif {
+    font-family: var(--font-serif);
+    font-weight: 600;
+  }
+  .drawn-line {
+    filter: drop-shadow(0 2px 1.2px rgba(0, 0, 0, 0.25));
+  }
+
+  /* Optional CC pill (OFF by default — zero clutter over vector choreography) */
+  #caption-bar {
+    position: absolute; bottom: 26px; left: 0; right: 0;
+    z-index: 10; display: flex; justify-content: center; pointer-events: none;
+  }
+  #caption-pill {
+    display: none;
+    background: rgba(15, 16, 20, 0.8);
+    color: #F8FAFC;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 24px; font-weight: 500;
+    padding: 8px 22px; border-radius: 6px;
+    backdrop-filter: blur(8px);
+  }
+
+  /* Player chrome */
+  #player-chrome {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    width: min(980px, 92vw);
+    background: rgba(16, 18, 22, 0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 11px 16px;
+    display: flex; align-items: center; gap: 14px;
+    z-index: 99; backdrop-filter: blur(12px);
+    color: #F3F4F6; font-family: 'Inter', system-ui, sans-serif;
+  }
+  .ctrl-btn {
+    background: rgba(255,255,255,0.1); color: #fff; border: none;
+    border-radius: 7px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.2); }
+  .ctrl-btn.primary { background: var(--accent); color: #fff; }
+  #scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  #time-label { font-family: var(--font-mono); font-size: 13px; color: #CBD5E1; min-width: 110px; text-align: right; }
+</style>
+</head>
+<body>
+<div id="viewport-wrap">
+  <div id="bg-texture"></div>
+  <div id="bg-vignette"></div>
+  <svg id="grain-svg" xmlns="http://www.w3.org/2000/svg">
+    <filter id="noiseFilter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#noiseFilter)" />
+  </svg>
+  <!-- ONE PERSISTENT INLINE SVG WORLD + DEDICATED #cam CAMERA RIG -->
+  <svg id="scene-svg" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="caption-bar"><div id="caption-pill"></div></div>
+</div>
+
+<div id="player-chrome">
+  <button id="btn-play" class="ctrl-btn primary">Play</button>
+  <input id="scrubber" type="range" min="0" max="10" step="0.01" value="0" />
+  <span id="time-label">00:00 / 00:00</span>
+  <button id="btn-cc" class="ctrl-btn">CC: Off</button>
+  <button id="btn-fs" class="ctrl-btn">Fullscreen</button>
+</div>
+<audio id="audio-el" preload="auto"></audio>
+
+<!-- INLINED GSAP 3.13 FREE PLUGIN SUITE (DrawSVG, MotionPath, MorphSVG, CustomEase, CustomBounce, CustomWiggle) -->
+<script>
+__GSAP_INLINE_BUNDLE__
+</script>
+
+<script>
+const PAYLOAD = __CHOREO_PAYLOAD__;
+const THEME = PAYLOAD.theme;
+const WORDS = PAYLOAD.words || [];
+const CUES = PAYLOAD.cues || {};
+const TOTAL_DUR = PAYLOAD.total_duration_s || 10;
+const PARAMS = new URLSearchParams(location.search);
+const IS_RENDER = PARAMS.get('render') === '1' || PARAMS.has('t');
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !IS_RENDER;
+
+// Apply theme CSS vars
+const rs = document.documentElement.style;
+rs.setProperty('--bg', THEME.background);
+rs.setProperty('--surface', THEME.surface);
+rs.setProperty('--ink', THEME.ink);
+rs.setProperty('--muted', THEME.muted_ink);
+rs.setProperty('--accent', THEME.accent_primary);
+rs.setProperty('--accent2', THEME.accent_secondary);
+rs.setProperty('--hl-text', THEME.highlight_text);
+
+const isDark = (() => {
+  const h = THEME.background.replace('#', '');
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return (0.2126*r + 0.7152*g + 0.0722*b) < 128;
+})();
+const wrap = document.getElementById('viewport-wrap');
+if (isDark) wrap.classList.add('dark-theme');
+document.getElementById('bg-texture').classList.add('tex-' + (THEME.texture || 'warm_paper_speckle'));
+if (IS_RENDER) document.body.classList.add('render-mode');
+
+// Reusable editorial GSAP physics eases (BusyBee3333 pattern)
+CustomBounce.create('dropThud', { strength: 0.45, squash: 2.2, squashID: 'dropThud-squash' });
+CustomWiggle.create('wigSettle', { wiggles: 4, type: 'easeOut' });
+
+// ============================================================================
+// GSAP CHOREOGRAPHY + MIXED-MEDIA ASSET HELPER API (G)
+// ============================================================================
+const ASSETS = PAYLOAD.assets || {};
+
+const G = {
+  assets: ASSETS,
+
+  /** Resolve exact spoken timestamp (seconds) for @word / <bookmark/> cue */
+  at(name, offset = 0, fallback = 0) {
+    if (CUES[name] !== undefined) return Math.max(0, CUES[name] + offset);
+    const target = String(name).toLowerCase().trim();
+    const parts = target.split(/\s+/);
+    for (let i = 0; i <= WORDS.length - parts.length; i++) {
+      let ok = true;
+      for (let j = 0; j < parts.length; j++) {
+        const w = WORDS[i + j].word.toLowerCase().replace(/[^a-z0-9à-ÿ'-]/gi, '');
+        if (!w.startsWith(parts[j].replace(/[^a-z0-9à-ÿ'-]/gi, ''))) { ok = false; break; }
+      }
+      if (ok) return Math.max(0, WORDS[i].start + offset);
+    }
+    return Math.max(0, fallback + offset);
+  },
+
+  /** Embed a resolved real vector SVG asset (Iconify / OpenMoji / Game-Icons / Bioicons) */
+  svgAsset(key, opts = {}) {
+    const a = ASSETS[key];
+    if (!a || a.kind !== 'svg') return '';
+    const {
+      id = '', x = 0, y = 0, width = 96, height = 96,
+      color = '', opacity = 1, rotate = 0, extra = '',
+    } = opts;
+    const styleAttr = color ? ` style="color:${color};fill:${color};"` : '';
+    const cx = x + width / 2, cy = y + height / 2;
+    const tr = rotate ? ` transform="rotate(${rotate} ${cx} ${cy})"` : '';
+    const idAttr = id ? ` id="${id}"` : '';
+    return `<g${idAttr} data-asset="${a.source || key}" opacity="${opacity}"${tr}${extra}>`
+      + `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${a.viewBox || '0 0 24 24'}"${styleAttr}>${a.inner}</svg>`
+      + `</g>`;
+  },
+
+  /** Embed a resolved archival photo or editorial paper cutout (Wikimedia / Openverse) */
+  photoLayer(key, opts = {}) {
+    const a = ASSETS[key];
+    if (!a || a.kind !== 'image') return '';
+    const {
+      id = '', x = 0, y = 0, width = 1920, height = 1080,
+      opacity = 1, preserve = 'xMidYMid slice', clipId = '', filter = '', rotate = 0, extra = '',
+    } = opts;
+    const idAttr = id ? ` id="${id}"` : '';
+    const clipAttr = clipId ? ` clip-path="url(#${clipId})"` : '';
+    const filtAttr = filter ? ` filter="url(#${filter})"` : '';
+    const cx = x + width / 2, cy = y + height / 2;
+    const tr = rotate ? ` transform="rotate(${rotate} ${cx} ${cy})"` : '';
+    return `<image${idAttr} data-asset="${a.source || key}" href="${a.data_uri}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="${preserve}" opacity="${opacity}"${clipAttr}${filtAttr}${tr}${extra}/>`;
+  },
+
+  /** Build a tactile editorial printed document / law-code dossier cutout with paperclip, highlighter sweep & ink stamp */
+  dossierCard(opts = {}) {
+    const {
+      id = 'dossier', x = 0, y = 0, width = 520, height = 620,
+      kicker = 'OFFICIAL RECORD', title = 'DOCUMENT',
+      excerptLines = [], highlightIdx = -1, highlightColor = '#F59E0B',
+      stampText = '', stampColor = '#E11D48',
+      rotate = -2.2, paperColor = '#F7F3E9', inkColor = '#18181B',
+      badgeSvgKey = '', badgeColor = '#18181B', ovlOk = '',
+    } = opts;
+    const cx = x + width / 2, cy = y + height / 2;
+    const tr = rotate ? ` transform="rotate(${rotate} ${cx} ${cy})"` : '';
+    const padX = 40;
+    const lineStartY = y + 188;
+    const lineGap = 44;
+
+    const linesSvg = excerptLines.map((ln, idx) => {
+      const ly = lineStartY + idx * lineGap;
+      const hl = idx === highlightIdx
+        ? `<rect id="${id}-hl" x="${x + padX - 8}" y="${ly - 30}" width="${width - padX * 2 + 16}" height="40" rx="3" fill="${highlightColor}" opacity="0.88"/>`
+        : '';
+      const txtColor = idx === highlightIdx ? '#111318' : inkColor;
+      const fw = idx === highlightIdx ? '700' : '500';
+      return hl + `<text x="${x + padX}" y="${ly}" class="term-serif" style="font-size:25px;font-weight:${fw};fill:${txtColor};">${ln}</text>`;
+    }).join('');
+
+    const badgeSvg = badgeSvgKey ? G.svgAsset(badgeSvgKey, {
+      x: x + width - 108, y: y + 28, width: 68, height: 68, color: badgeColor, opacity: 0.9,
+    }) : '';
+
+    const stampSvg = stampText ? `
+      <g id="${id}-stamp" transform="rotate(-11 ${x + width - 170} ${y + height - 108})" data-ovl-ok="${id}-stamp-ok">
+        <rect x="${x + width - 315}" y="${y + height - 144}" width="290" height="72" rx="6" fill="none" stroke="${stampColor}" stroke-width="5.5"/>
+        <rect x="${x + width - 307}" y="${y + height - 136}" width="274" height="56" rx="3" fill="none" stroke="${stampColor}" stroke-width="2" opacity="0.65"/>
+        <text x="${x + width - 170}" y="${y + height - 96}" text-anchor="middle" class="term-hero" style="font-size:38px;fill:${stampColor};letter-spacing:0.12em;">${stampText}</text>
+      </g>` : '';
+
+    // Metallic paperclip pinned cleanly on top-right edge (never covers kicker text)
+    const clipX = x + width - 160, clipY = y - 24;
+    const paperclip = `
+      <g opacity="0.88">
+        <path d="M ${clipX} ${clipY + 46} L ${clipX} ${clipY + 14} C ${clipX} ${clipY - 4}, ${clipX + 26} ${clipY - 4}, ${clipX + 26} ${clipY + 14} L ${clipX + 26} ${clipY + 56} C ${clipX + 26} ${clipY + 70}, ${clipX + 8} ${clipY + 70}, ${clipX + 8} ${clipY + 56} L ${clipX + 8} ${clipY + 24}"
+              fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/>
+      </g>`;
+    const ovlAttr = ovlOk ? ` data-ovl-ok="${ovlOk}"` : '';
+
+    return `
+      <g id="${id}" data-callout-group="1" data-asset="editorial:dossier"${ovlAttr}${tr} filter="url(#deepShadow)">
+        <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="4" fill="${paperColor}" stroke="#D6CFC0" stroke-width="2"/>
+        <rect x="${x}" y="${y}" width="${width}" height="14" fill="${inkColor}"/>
+        <line x1="${x + padX}" y1="${y + 128}" x2="${x + width - padX}" y2="${y + 128}" stroke="${inkColor}" stroke-width="2.5" opacity="0.25"/>
+        <text x="${x + padX}" y="${y + 56}" class="term-mono" style="font-size:16px;fill:#64748B;">${kicker}</text>
+        <text x="${x + padX}" y="${y + 106}" class="term-editorial" style="font-size:44px;fill:${inkColor};">${title}</text>
+        ${badgeSvg}
+        ${linesSvg}
+        <line x1="${x + padX}" y1="${y + height - 54}" x2="${x + width - padX}" y2="${y + height - 54}" stroke="${inkColor}" stroke-width="1.5" opacity="0.22"/>
+        ${stampSvg}
+        ${paperclip}
+      </g>`;
+  },
+
+  /** Dynamically compute a smooth Bezier connector from exact getBBox() anchors of two rendered SVG elements */
+  connect(fromSel, toSel, opts = {}) {
+    const a = document.querySelector(fromSel);
+    const b = document.querySelector(toSel);
+    if (!a || !b) return null;
+    const ba = a.getBBox(), bb = b.getBBox();
+    const {
+      parentSel = '#cam', id = 'conn_' + Math.random().toString(36).slice(2, 7),
+      fromSide = 'right', toSide = 'left', pad = 14,
+      color = '#2563EB', width = 6, dashed = '', curve = 0.45, arrow = true,
+    } = opts;
+    const pt = (box, side, p) => {
+      if (side === 'left')   return [box.x - p, box.y + box.height / 2];
+      if (side === 'right')  return [box.x + box.width + p, box.y + box.height / 2];
+      if (side === 'top')    return [box.x + box.width / 2, box.y - p];
+      if (side === 'bottom') return [box.x + box.width / 2, box.y + box.height + p];
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const [x1, y1] = pt(ba, fromSide, pad);
+    const [x2, y2] = pt(bb, toSide, pad);
+    const dx = Math.abs(x2 - x1) * curve + 45;
+    const dy = Math.abs(y2 - y1) * curve + 45;
+    const ctrl = (x, y, side) => {
+      if (side === 'left')   return [x - dx, y];
+      if (side === 'right')  return [x + dx, y];
+      if (side === 'top')    return [x, y - dy];
+      if (side === 'bottom') return [x, y + dy];
+      return [x, y];
+    };
+    const [c1x, c1y] = ctrl(x1, y1, fromSide);
+    const [c2x, c2y] = ctrl(x2, y2, toSide);
+    const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    const ns = 'http://www.w3.org/2000/svg';
+    const parent = document.querySelector(parentSel);
+    const pathEl = document.createElementNS(ns, 'path');
+    pathEl.setAttribute('id', id);
+    pathEl.setAttribute('d', d);
+    pathEl.setAttribute('fill', 'none');
+    pathEl.setAttribute('stroke', color);
+    pathEl.setAttribute('stroke-width', String(width));
+    pathEl.setAttribute('stroke-linecap', 'round');
+    if (dashed) pathEl.setAttribute('stroke-dasharray', dashed);
+    pathEl.setAttribute('class', 'drawn-line');
+    parent.appendChild(pathEl);
+
+    let arrowEl = null;
+    if (arrow) {
+      const ang = Math.atan2(y2 - c2y, x2 - c2x);
+      const sz = Math.max(14, width * 2.6);
+      const p1 = [x2, y2];
+      const p2 = [x2 - sz * Math.cos(ang - 0.45), y2 - sz * Math.sin(ang - 0.45)];
+      const p3 = [x2 - sz * Math.cos(ang + 0.45), y2 - sz * Math.sin(ang + 0.45)];
+      arrowEl = document.createElementNS(ns, 'polygon');
+      arrowEl.setAttribute('id', id + '-arrow');
+      arrowEl.setAttribute('points', `${p1[0].toFixed(1)},${p1[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)} ${p3[0].toFixed(1)},${p3[1].toFixed(1)}`);
+      arrowEl.setAttribute('fill', color);
+      parent.appendChild(arrowEl);
+    }
+    return { path: pathEl, arrow: arrowEl };
+  },
+
+  /** Animate marker highlighter sweep left-to-right */
+  highlighterSweep(tl, sel, atTime, dur = 0.5) {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const b = el.getBBox();
+    gsap.set(el, { scaleX: 0, svgOrigin: `${b.x} ${b.y + b.height / 2}` });
+    return tl.to(el, { scaleX: 1, duration: dur, ease: 'power3.out', svgOrigin: `${b.x} ${b.y + b.height / 2}` }, atTime);
+  },
+
+  /** Heavy editorial rubber-stamp impact */
+  stampSlam(tl, sel, atTime) {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const b = el.getBBox();
+    const orig = `${b.x + b.width / 2} ${b.y + b.height / 2}`;
+    gsap.set(el, { autoAlpha: 0, scale: 2.2, svgOrigin: orig });
+    return tl.to(el, { autoAlpha: 1, scale: 1, duration: 0.24, ease: 'power4.in', svgOrigin: orig }, atTime);
+  },
+
+  /** Subtle deterministic 12fps editorial cutout wobble (analog Vox/Explained feel) */
+  analogWobble(tl, sel, startTime, endTime, ampDeg = 0.9) {
+    const el = document.querySelector(sel);
+    if (!el || endTime <= startTime) return;
+    const b = el.getBBox();
+    const orig = `${b.x + b.width / 2} ${b.y + b.height / 2}`;
+    const step = 1 / 6; // stepped editorial pulse
+    let t = startTime, k = 0;
+    while (t < endTime) {
+      const deg = ((k % 3) - 1) * ampDeg;
+      tl.set(el, { rotation: deg, svgOrigin: orig }, t);
+      t += step; k++;
+    }
+  },
+
+  /** Smoothly animate the #cam camera rig so world point (cx, cy) sits centered at zoom & rotation */
+  camTo(tl, camSel, cx, cy, zoom = 1, rotDeg = 0, dur = 0.9, atTime = 0, ease = 'power3.inOut') {
+    const x = 960 - cx * zoom;
+    const y = 540 - cy * zoom;
+    return tl.to(camSel, { x, y, scale: zoom, rotation: rotDeg, svgOrigin: '0 0', duration: dur, ease }, atTime);
+  },
+
+  /** Set initial #cam position deterministically */
+  camSet(camSel, cx = 960, cy = 540, zoom = 1, rotDeg = 0) {
+    gsap.set(camSel, { x: 960 - cx * zoom, y: 540 - cy * zoom, scale: zoom, rotation: rotDeg, svgOrigin: '0 0' });
+  },
+
+  /** Crisp editorial callout entrance: draw leader line + reveal term label cleanly via autoAlpha */
+  calloutIn(tl, groupSel, lineSel, atTime, dur = 0.45) {
+    if (lineSel) tl.fromTo(lineSel, { drawSVG: '0%' }, { drawSVG: '100%', duration: dur, ease: 'power3.out' }, atTime);
+    tl.fromTo(groupSel, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: dur, ease: 'power3.out' }, atTime + 0.04);
+  },
+
+  /** Crisp exit so zones vacate before reuse (BusyBee sequential occupancy law) */
+  vacate(tl, sel, atTime, dur = 0.35) {
+    tl.to(sel, { autoAlpha: 0, duration: dur, ease: 'power2.in' }, atTime);
+  },
+};
+
+const svgRoot = document.getElementById('scene-svg');
+const masterTl = gsap.timeline({ paused: true });
+
+// Scene module injected here: defines `buildTimeline(svgRoot, tl, G, THEME)`
+__SCENE_CODE__
+
+buildTimeline(svgRoot, masterTl, G, THEME);
+
+// Ensure master timeline spans full audio duration cleanly
+if (masterTl.duration() < TOTAL_DUR) {
+  masterTl.to({}, { duration: Math.max(0.01, TOTAL_DUR - masterTl.duration()) }, masterTl.duration());
+}
+
+let showCaptions = false;
+const captionPill = document.getElementById('caption-pill');
+
+function updateCaptionAt(t) {
+  if (showCaptions && WORDS.length) {
+    let cur = 0;
+    for (let i = 0; i < WORDS.length; i++) if (t >= WORDS[i].start) cur = i;
+    const s = Math.floor(cur / 9) * 9;
+    const chunk = WORDS.slice(s, s + 9);
+    captionPill.style.display = 'block';
+    captionPill.innerHTML = chunk.map((w, j) =>
+      `<span style="${(s+j)===cur ? 'color:var(--accent);font-weight:700;' : ''}">${w.word}</span>`
+    ).join(' ');
+  } else {
+    captionPill.style.display = 'none';
+  }
+}
+
+// Standard deterministic contract (Motion2Code + HyperFrames + BusyBee)
+window.anim = {
+  tl: masterTl,
+  duration: TOTAL_DUR,
+  seek(t) {
+    const ct = Math.max(0, Math.min(TOTAL_DUR, Number(t) || 0));
+    masterTl.pause();
+    masterTl.time(ct, false);
+    updateCaptionAt(ct);
+  },
+  play(from) {
+    if (from !== undefined) masterTl.time(from, false);
+    masterTl.play();
+  },
+  pause() { masterTl.pause(); },
+};
+window.renderAtTime = (t) => window.anim.seek(t);
+
+function fitViewport() {
+  if (IS_RENDER) return;
+  const scale = Math.min((window.innerWidth - 36) / 1920, (window.innerHeight - 110) / 1080);
+  wrap.style.transform = `translateY(-36px) scale(${Math.max(0.2, scale)})`;
+}
+window.addEventListener('resize', fitViewport);
+fitViewport();
+
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+if (PARAMS.has('t')) {
+  window.anim.seek(parseFloat(PARAMS.get('t')) || 0);
+} else if (!IS_RENDER) {
+  const audio = document.getElementById('audio-el');
+  audio.src = PAYLOAD.audioSrc;
+  const scrubber = document.getElementById('scrubber');
+  scrubber.max = TOTAL_DUR;
+  const btnPlay = document.getElementById('btn-play');
+  const timeLbl = document.getElementById('time-label');
+
+  btnPlay.onclick = () => {
+    if (audio.paused) { audio.play(); btnPlay.textContent = 'Pause'; }
+    else { audio.pause(); btnPlay.textContent = 'Play'; }
+  };
+  document.getElementById('btn-cc').onclick = e => {
+    showCaptions = !showCaptions;
+    e.target.textContent = 'CC: ' + (showCaptions ? 'On' : 'Off');
+    updateCaptionAt(audio.currentTime || 0);
+  };
+  document.getElementById('btn-fs').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+  scrubber.oninput = () => {
+    const t = Number(scrubber.value);
+    audio.currentTime = t;
+    window.anim.seek(t);
+  };
+  window.addEventListener('keydown', e => {
+    if (e.target && e.target.closest && e.target.closest('input,button')) return;
+    if (e.code === 'Space') { e.preventDefault(); btnPlay.click(); }
+    if (e.key.toLowerCase() === 'c') document.getElementById('btn-cc').click();
+    if (e.key.toLowerCase() === 'f') document.getElementById('btn-fs').click();
+  });
+
+  function postParent(msg) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch (_) {}
+  }
+
+  audio.addEventListener('play', () => { btnPlay.textContent = 'Pause'; postParent({ type: 'ACT_PLAY', duration: TOTAL_DUR }); });
+  audio.addEventListener('pause', () => { btnPlay.textContent = 'Play'; postParent({ type: 'ACT_PAUSE' }); });
+  audio.addEventListener('ended', () => { btnPlay.textContent = 'Play'; postParent({ type: 'ACT_ENDED' }); });
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data || {};
+    if (d.type === 'CMD_TOGGLE') { btnPlay.click(); }
+    else if (d.type === 'CMD_PLAY') { if (audio.paused) { audio.play().catch(() => {}); } }
+    else if (d.type === 'CMD_PAUSE') { if (!audio.paused) { audio.pause(); } }
+    else if (d.type === 'CMD_SEEK' && typeof d.time === 'number') {
+      audio.currentTime = Math.max(0, Math.min(TOTAL_DUR, d.time));
+      window.anim.seek(audio.currentTime);
+    }
+  });
+
+  if (PAYLOAD.autoplay) {
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  }
+
+  let lastPostTs = 0;
+  function loop() {
+    const t = audio.currentTime || 0;
+    if (!audio.paused) {
+      scrubber.value = t;
+      if (!REDUCED_MOTION) window.anim.seek(t);
+      else updateCaptionAt(t);
+      const nowMs = performance.now();
+      if (nowMs - lastPostTs > 150) {
+        lastPostTs = nowMs;
+        postParent({ type: 'ACT_TIME', time: t, duration: TOTAL_DUR });
+      }
+    }
+    timeLbl.textContent = `${fmt(t)} / ${fmt(TOTAL_DUR)}`;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.anim.seek(REDUCED_MOTION ? TOTAL_DUR * 0.95 : 0);
+} else {
+  window.anim.seek(0);
+}
+
+document.documentElement.dataset.ready = '1';
+window.__STAGE_READY = true;
+</script>
+</body>
+</html>

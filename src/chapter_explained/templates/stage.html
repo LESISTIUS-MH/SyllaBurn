@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter Explained — Editorial Motion Stage</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #15171A;
+    --surface: #1F2329;
+    --ink: #F3F4F6;
+    --muted: #9CA3AF;
+    --accent: #00D4B8;
+    --accent2: #FF6B57;
+    --hl-text: #0B1114;
+    --font-display: 'Space Grotesk', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-serif: 'Newsreader', Georgia, serif;
+    --font-mono: 'JetBrains Mono', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #090A0C;
+    color: var(--ink);
+    font-family: var(--font-display);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.render-mode {
+    background: var(--bg);
+    display: block;
+  }
+  body.render-mode #player-chrome { display: none !important; }
+  body.render-mode #viewport-wrap {
+    width: 1920px; height: 1080px;
+    transform: none !important;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  #viewport-wrap {
+    width: 1920px;
+    height: 1080px;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+    transform-origin: center center;
+    box-shadow: 0 32px 96px rgba(0, 0, 0, 0.72);
+    border-radius: 6px;
+  }
+
+  /* Tactile background layers */
+  #bg-texture, #bg-vignette, #stage-root, #caption-bar {
+    position: absolute;
+    inset: 0;
+  }
+  #bg-texture { pointer-events: none; z-index: 1; }
+  #bg-vignette {
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.34) 100%);
+  }
+  .light-theme #bg-vignette {
+    background: radial-gradient(ellipse at center, transparent 62%, rgba(28,25,23,0.08) 100%);
+  }
+
+  .tex-film_grain_crosshatch {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .tex-graph_paper_grain {
+    background-image:
+      linear-gradient(rgba(24,24,27,0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(24,24,27,0.055) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .tex-binary_dot_matrix {
+    background-image: radial-gradient(rgba(148,163,184,0.14) 1.25px, transparent 1.25px);
+    background-size: 24px 24px;
+  }
+  .tex-warm_paper_speckle {
+    background-image: radial-gradient(rgba(28,25,23,0.06) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  #grain-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0.065; pointer-events: none; z-index: 3; mix-blend-mode: overlay;
+  }
+
+  #stage-root {
+    z-index: 4;
+    padding: 96px 116px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* Editorial pill header (signature visual device) */
+  .pill-banner {
+    display: inline-block;
+    background: var(--accent);
+    color: var(--hl-text);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    line-height: 1.15;
+    border-radius: 2px;
+  }
+  .light-theme .pill-banner.ink-pill {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .source-footer {
+    position: absolute;
+    bottom: 52px;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    opacity: 0.8;
+  }
+
+  /* Subtle word-synced editorial caption bar (toggleable in player, off by default in clean MP4 unless enabled) */
+  #caption-bar {
+    top: auto;
+    bottom: 24px;
+    height: auto;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    padding: 0 180px;
+  }
+  #caption-pill {
+    background: rgba(12, 14, 18, 0.78);
+    color: #F8FAFC;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.35;
+    padding: 10px 24px;
+    border-radius: 6px;
+    backdrop-filter: blur(8px);
+    text-align: center;
+    max-width: 1380px;
+    display: none;
+  }
+
+  /* Interactive player bottom control bar */
+  #player-chrome {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1100px, 94vw);
+    background: rgba(18, 20, 26, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 99;
+    backdrop-filter: blur(14px);
+    color: #F3F4F6;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .ctrl-btn {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.2); }
+  .ctrl-btn.primary { background: var(--accent); color: var(--hl-text); }
+  #scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  #time-label { font-family: var(--font-mono); font-size: 13px; color: #CBD5E1; min-width: 112px; text-align: right; }
+  #beat-meta { font-size: 12px; color: #94A3B8; display: flex; justify-content: space-between; align-items: center; }
+  #beat-ticks { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tick-chip {
+    font-size: 11px; padding: 2px 7px; border-radius: 4px;
+    background: rgba(255,255,255,0.07); color: #CBD5E1; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .tick-chip.active { background: var(--accent); color: var(--hl-text); font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="viewport-wrap">
+  <div id="bg-texture"></div>
+  <div id="bg-vignette"></div>
+  <svg id="grain-svg" xmlns="http://www.w3.org/2000/svg">
+    <filter id="noiseFilter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#noiseFilter)" />
+  </svg>
+  <div id="stage-root"></div>
+  <div id="caption-bar"><div id="caption-pill"></div></div>
+</div>
+
+<div id="player-chrome">
+  <div class="ctrl-row">
+    <button id="btn-play" class="ctrl-btn primary">Play</button>
+    <input id="scrubber" type="range" min="0" max="100" step="0.02" value="0" />
+    <span id="time-label">00:00 / 00:00</span>
+    <button id="btn-cc" class="ctrl-btn">CC: On</button>
+    <button id="btn-fs" class="ctrl-btn">Fullscreen</button>
+  </div>
+  <div id="beat-meta">
+    <span id="beat-status">Ready</span>
+    <div id="beat-ticks"></div>
+  </div>
+</div>
+
+<audio id="audio-el" preload="auto"></audio>
+
+<script>
+const PAYLOAD = __CHAPTER_EXPLAINED_PAYLOAD__;
+
+const SB = PAYLOAD.storyboard;
+const THEME = PAYLOAD.theme;
+const IS_RENDER = new URLSearchParams(location.search).get('render') === '1';
+const LANG = (SB.language || 'en').toLowerCase().split('-')[0];
+const UI_LABELS = ({
+  nl: { source: 'BRON', excerpt: 'FRAGMENT', takeaway: 'KERNPUNTEN' },
+  de: { source: 'QUELLE', excerpt: 'AUSZUG', takeaway: 'KERNAUSSAGEN' },
+  fr: { source: 'SOURCE', excerpt: 'EXTRAIT', takeaway: 'POINTS CLÉS' },
+  es: { source: 'FUENTE', excerpt: 'EXTRACTO', takeaway: 'PUNTOS CLAVE' },
+})[LANG] || { source: 'SOURCE', excerpt: 'EXCERPT', takeaway: 'KEY TAKEAWAYS' };
+
+// Apply Theme CSS vars
+const rootStyle = document.documentElement.style;
+rootStyle.setProperty('--bg', THEME.background);
+rootStyle.setProperty('--surface', THEME.surface);
+rootStyle.setProperty('--ink', THEME.ink);
+rootStyle.setProperty('--muted', THEME.muted_ink);
+rootStyle.setProperty('--accent', THEME.accent_primary);
+rootStyle.setProperty('--accent2', THEME.accent_secondary);
+rootStyle.setProperty('--hl-text', THEME.highlight_text);
+rootStyle.setProperty('--font-display', THEME.font_display);
+rootStyle.setProperty('--font-serif', THEME.font_serif);
+rootStyle.setProperty('--font-mono', THEME.font_mono);
+
+const isLight = (() => {
+  const hex = THEME.background.replace('#', '');
+  const r = parseInt(hex.slice(0,2), 16), g = parseInt(hex.slice(2,4), 16), b = parseInt(hex.slice(4,6), 16);
+  return (0.2126*r + 0.7152*g + 0.0722*b) > 140;
+})();
+
+const wrap = document.getElementById('viewport-wrap');
+if (isLight) wrap.classList.add('light-theme');
+document.getElementById('bg-texture').classList.add('tex-' + (THEME.texture || 'film_grain_crosshatch'));
+if (IS_RENDER) document.body.classList.add('render-mode');
+
+// Math & Easing helpers
+const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const norm = (t, a, b) => clamp((t - a) / Math.max(0.001, b - a));
+const easeOutCubic = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeOutExpo = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(x));
+const easeOutBack = x => {
+  const c1 = 1.4, c3 = c1 + 1;
+  const u = clamp(x);
+  return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Built-in crisp 24x24 stroke icons for icon_summary_strip
+const ICONS = {
+  brain: '<path d="M9.5 2a3.5 3.5 0 0 0-3.2 4.9A3.5 3.5 0 0 0 4 10.2 3.5 3.5 0 0 0 6 16.5V19a3 3 0 0 0 6 0V5a3 3 0 0 0-2.5-3Z"/><path d="M14.5 2a3.5 3.5 0 0 1 3.2 4.9A3.5 3.5 0 0 1 20 10.2a3.5 3.5 0 0 1-2 6.3V19a3 3 0 0 1-6 0V5a3 3 0 0 1 2.5-3Z"/>',
+  dna: '<path d="M6 2c0 5 12 5 12 10s-12 5-12 10"/><path d="M18 2c0 5-12 5-12 10s12 5 12 10"/><path d="M8 6h8M8 18h8M9.5 10h5M9.5 14h5"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>',
+  layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+  scale: '<line x1="12" y1="3" x2="12" y2="21"/><path d="M5 7h14"/><path d="m3 14 2-7 2 7a2 2 0 0 1-4 0Z"/><path d="m17 14 2-7 2 7a2 2 0 0 1-4 0Z"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  flask: '<path d="M9 3h6M10 3v5.5L4.5 18a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 8.5V3"/>',
+  network: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><line x1="10.7" y1="7.2" x2="6.3" y2="15.8"/><line x1="13.3" y1="7.2" x2="17.7" y2="15.8"/><line x1="7.5" y1="18" x2="16.5" y2="18"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+};
+
+function iconSvg(name, size = 44, stroke = 'currentColor') {
+  const body = ICONS[name] || ICONS.check;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+
+function highlightWordHtml(text, word, bg = 'var(--accent)', fg = 'var(--hl-text)', prog = 1) {
+  if (!word) return esc(text);
+  const idx = text.toLowerCase().indexOf(word.toLowerCase());
+  if (idx < 0) return esc(text);
+  const before = esc(text.slice(0, idx));
+  const match = esc(text.slice(idx, idx + word.length));
+  const after = esc(text.slice(idx + word.length));
+  const wPct = Math.round(easeOutExpo(prog) * 100);
+  return `${before}<span style="position:relative;display:inline-block;padding:0 12px;color:${prog > 0.35 ? fg : 'inherit'};z-index:1;">
+    <span style="position:absolute;left:0;top:4%;bottom:4%;width:${wPct}%;background:${bg};z-index:-1;border-radius:3px;"></span>${match}</span>${after}`;
+}
+
+// ============================================================================
+// 18 EMPIRICAL VISUAL PRIMITIVE RENDERERS
+// Each receives (props, el = seconds elapsed in beat, dur = beat duration_s)
+// ============================================================================
+const RENDERERS = {
+  kinetic_hook(P, el, dur) {
+    const p1 = easeOutExpo(norm(el, 0.0, 0.45));
+    const p2 = easeOutExpo(norm(el, 0.12, 0.65));
+    const pHl = norm(el, 0.35, 0.85);
+    const drift = 1 + 0.025 * clamp(el / Math.max(1, dur));
+    return `
+      <div style="text-align:center;max-width:1420px;transform:scale(${drift.toFixed(4)});">
+        ${P.kicker ? `<div style="margin-bottom:34px;opacity:${p1};transform:translateY(${(1-p1)*18}px);">
+          <span class="pill-banner">${esc(P.kicker)}</span>
+        </div>` : ''}
+        <div style="font-size:94px;font-weight:700;line-height:1.1;letter-spacing:-0.025em;opacity:${p2};transform:translateY(${(1-p2)*28}px);">
+          ${highlightWordHtml(P.headline || '', P.highlight_word, 'var(--accent)', 'var(--hl-text)', pHl)}
+        </div>
+        ${P.sub ? `<div style="margin-top:34px;font-size:32px;color:var(--muted);font-weight:400;opacity:${easeOutCubic(norm(el, 0.45, 0.95))};">${esc(P.sub)}</div>` : ''}
+      </div>`;
+  },
+
+  title_card(P, el, dur) {
+    const pText = easeOutExpo(norm(el, 0.08, 0.65));
+    const pLine = easeOutExpo(norm(el, 0.35, 1.15));
+    const pSub = easeOutCubic(norm(el, 0.55, 1.1));
+    const drift = 1 + 0.02 * clamp(el / Math.max(1, dur));
+    const dashOffset = Math.round(620 * (1 - pLine));
+    return `
+      <div style="text-align:center;transform:scale(${drift.toFixed(4)});">
+        ${P.course_tag ? `<div style="font-family:var(--font-mono);font-size:20px;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);margin-bottom:32px;opacity:${pSub};">${esc(P.course_tag)}</div>` : ''}
+        <div style="display:inline-flex;align-items:baseline;gap:22px;flex-wrap:wrap;justify-content:center;opacity:${pText};transform:translateY(${(1-pText)*24}px);">
+          <span style="position:relative;font-size:92px;font-weight:700;letter-spacing:-0.03em;display:inline-block;">
+            ${esc(P.title || SB.title)}
+            <svg viewBox="0 0 600 22" preserveAspectRatio="none" style="position:absolute;left:-2%;bottom:-14px;width:104%;height:18px;overflow:visible;">
+              <path d="M 4 14 Q 180 6, 320 11 T 596 9" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="620" stroke-dashoffset="${dashOffset}" />
+            </svg>
+          </span>
+          ${P.subtitle ? `<span style="font-size:84px;font-weight:300;color:var(--muted);letter-spacing:-0.02em;">${esc(P.subtitle)}</span>` : ''}
+        </div>
+      </div>`;
+  },
+
+  section_question(P, el, dur) {
+    const pIn = easeOutBack(norm(el, 0.08, 0.6));
+    const pTag = easeOutCubic(norm(el, 0.0, 0.45));
+    const drift = 1 + 0.03 * clamp(el / Math.max(1, dur));
+    // Soft blurred editorial backdrop geometry echoing the previous diagram
+    return `
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0.22;filter:blur(18px);pointer-events:none;transform:scale(${(drift*1.04).toFixed(4)});">
+        <svg width="1400" height="720" viewBox="0 0 1400 720">
+          <rect x="180" y="140" width="380" height="380" fill="var(--surface)" stroke="var(--accent)" stroke-width="6"/>
+          <circle cx="960" cy="340" r="190" fill="var(--accent)" opacity="0.35"/>
+          <line x1="120" y1="560" x2="1280" y2="560" stroke="var(--ink)" stroke-width="6"/>
+        </svg>
+      </div>
+      <div style="position:relative;z-index:2;text-align:center;max-width:1380px;transform:scale(${(0.92 + 0.08*pIn).toFixed(4)});opacity:${clamp(pIn)};">
+        ${P.chapter_num ? `<div style="font-family:var(--font-mono);font-size:20px;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);margin-bottom:26px;opacity:${pTag};">${esc(P.chapter_num)}</div>` : ''}
+        <div style="display:inline-block;background:var(--accent);color:var(--hl-text);font-size:58px;font-weight:800;letter-spacing:0.03em;text-transform:uppercase;padding:18px 38px;border-radius:3px;box-shadow:0 24px 64px rgba(0,0,0,0.35);">
+          ${esc(P.question || '')}
+        </div>
+      </div>`;
+  },
+
+  source_highlight(P, el, dur) {
+    const pCard = easeOutExpo(norm(el, 0.0, 0.55));
+    const pHl = easeOutCubic(norm(el, 0.55, Math.min(2.2, dur * 0.55)));
+    const pan = 1.0 + 0.038 * clamp(el / Math.max(1, dur));
+    const para = P.paragraph || '';
+    const phrase = P.highlight_phrase || '';
+    let paraHtml = esc(para);
+    if (phrase) {
+      const idx = para.toLowerCase().indexOf(phrase.toLowerCase());
+      if (idx >= 0) {
+        const before = esc(para.slice(0, idx));
+        const mid = esc(para.slice(idx, idx + phrase.length));
+        const after = esc(para.slice(idx + phrase.length));
+        // Smooth left-to-right marker highlight using linear-gradient background-size
+        const pct = Math.round(pHl * 100);
+        paraHtml = `${before}<span style="background-image:linear-gradient(90deg, ${THEME.accent_primary}55 0%, ${THEME.accent_primary}55 100%);background-repeat:no-repeat;background-size:${pct}% 92%;background-position:0 50%;padding:2px 4px;border-radius:2px;font-weight:600;color:#111827;">${mid}</span>${after}`;
+      }
+    }
+    return `
+      <div style="width:1280px;background:#FCFBF7;color:#18181B;padding:64px 82px;border-radius:4px;box-shadow:0 36px 90px rgba(0,0,0,0.45);border-top:6px solid var(--accent);opacity:${pCard};transform:translateY(${(1-pCard)*36}px) scale(${pan.toFixed(4)});font-family:var(--font-serif);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #D4D4D8;padding-bottom:16px;margin-bottom:28px;font-family:var(--font-display);">
+          <span style="font-size:18px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#3F3F46;">${esc(P.publication || 'COURSE TEXT')}</span>
+          <span style="font-size:15px;font-family:var(--font-mono);color:#71717A;">${UI_LABELS.excerpt}</span>
+        </div>
+        <div style="font-size:40px;font-weight:600;line-height:1.2;color:#09090B;margin-bottom:14px;">${esc(P.paper_title || '')}</div>
+        <div style="font-size:20px;font-style:italic;color:#52525B;margin-bottom:30px;">${esc(P.author_line || '')}</div>
+        <div style="font-size:31px;line-height:1.62;color:#27272A;">${paraHtml}</div>
+      </div>`;
+  },
+
+  quote_headline(P, el, dur) {
+    const p1 = easeOutExpo(norm(el, 0.0, 0.5));
+    const pHl = norm(el, 0.35, 0.9);
+    const pMeta = easeOutCubic(norm(el, 0.5, 1.0));
+    return `
+      <div style="width:1360px;text-align:left;opacity:${p1};transform:translateY(${(1-p1)*24}px);">
+        <div style="font-size:28px;font-weight:700;letter-spacing:0.04em;color:var(--muted);margin-bottom:24px;display:flex;align-items:center;gap:14px;">
+          <span style="width:36px;height:4px;background:var(--accent);display:inline-block;"></span>
+          ${esc(P.source || '')}
+        </div>
+        <div style="font-size:74px;font-weight:400;line-height:1.18;letter-spacing:-0.02em;">
+          ${highlightWordHtml(P.headline || '', P.highlight_word, 'var(--accent)', 'var(--hl-text)', pHl)}
+        </div>
+        ${P.meta ? `<div style="margin-top:34px;font-family:var(--font-mono);font-size:19px;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);opacity:${pMeta};">${esc(P.meta)}</div>` : ''}
+      </div>`;
+  },
+
+  line_chart(P, el, dur) {
+    const W = 1360, H = 560, padL = 110, padR = 160, padT = 50, padB = 72;
+    const cw = W - padL - padR, ch = H - padT - padB;
+    const xLabels = P.x_labels || ['T1', 'T2', 'T3', 'T4'];
+    const series = P.series || [{ name: 'Series', values: [10, 40, 65, 92] }];
+    const allVals = series.flatMap(s => s.values);
+    const vMin = P.y_min !== undefined ? P.y_min : Math.min(0, ...allVals);
+    const vMax = P.y_max !== undefined ? P.y_max : Math.max(...allVals) * 1.12;
+    const span = Math.max(1e-6, vMax - vMin);
+
+    const xAt = i => padL + (xLabels.length > 1 ? (i / (xLabels.length - 1)) * cw : cw / 2);
+    const yAt = v => padT + ch - ((v - vMin) / span) * ch;
+
+    const pTitle = easeOutExpo(norm(el, 0.0, 0.45));
+    const pDraw = easeOutCubic(norm(el, 0.3, Math.min(2.6, dur * 0.62)));
+    const pLabels = easeOutCubic(norm(el, Math.min(1.8, dur * 0.48), Math.min(2.8, dur * 0.72)));
+
+    const gridColor = isLight ? 'rgba(24,24,27,0.12)' : 'rgba(255,255,255,0.13)';
+    const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+      const y = padT + ch * (1 - f);
+      const val = vMin + span * f;
+      const fmt = Math.abs(val) >= 1000 ? (val/1000).toFixed(0)+'k' : (Number.isInteger(val) ? val : val.toFixed(1));
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${gridColor}" stroke-width="1.5" stroke-dasharray="4 6"/>
+              <text x="${padL - 18}" y="${y + 6}" text-anchor="end" fill="${THEME.muted_ink}" font-size="18" font-family="var(--font-mono)">${fmt}${esc(P.unit || '')}</text>`;
+    }).join('');
+
+    const xAxisSvg = xLabels.map((lbl, i) =>
+      `<text x="${xAt(i)}" y="${H - 22}" text-anchor="middle" fill="${THEME.muted_ink}" font-size="18" font-family="var(--font-mono)">${esc(lbl)}</text>`
+    ).join('');
+
+    const palette = [THEME.accent_primary, THEME.accent_secondary, '#F59E0B', '#A78BFA'];
+    const seriesSvg = series.map((s, si) => {
+      const col = s.color || palette[si % palette.length];
+      const pts = s.values.map((v, i) => [xAt(i), yAt(v)]);
+      const d = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ');
+      let totalLen = 0;
+      for (let i = 1; i < pts.length; i++) totalLen += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]);
+      const dashOff = totalLen * (1 - pDraw);
+      const last = pts[pts.length - 1];
+      const first = pts[0];
+      const dots = pts.map((pt, i) => {
+        const show = pDraw >= (i / Math.max(1, pts.length - 1)) - 0.02;
+        return show ? `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="6" fill="${THEME.background}" stroke="${col}" stroke-width="3.5"/>` : '';
+      }).join('');
+      return `
+        <path d="${d}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${totalLen.toFixed(1)}" stroke-dashoffset="${dashOff.toFixed(1)}"/>
+        ${dots}
+        <g opacity="${pLabels}">
+          <rect x="${(last[0] + 14).toFixed(1)}" y="${(last[1] - 18).toFixed(1)}" width="${Math.max(118, (s.name.length*11.5)+32)}" height="34" rx="3" fill="${col}"/>
+          <text x="${(last[0] + 26).toFixed(1)}" y="${(last[1] + 5).toFixed(1)}" fill="${THEME.highlight_text}" font-size="17" font-weight="700">${esc(s.name)}</text>
+        </g>`;
+    }).join('');
+
+    const deltaHtml = P.delta_label ? `<div style="margin-top:6px;font-family:var(--font-mono);font-size:22px;color:var(--accent);font-weight:700;opacity:${pLabels};">${esc(P.delta_label)}</div>` : '';
+
+    return `
+      <div style="text-align:center;width:100%;">
+        <div style="margin-bottom:24px;opacity:${pTitle};transform:translateY(${(1-pTitle)*16}px);">
+          <span class="pill-banner ink-pill">${esc(P.title || '')}</span>
+        </div>
+        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="overflow:visible;">
+          ${gridLines}
+          <line x1="${padL}" y1="${padT + ch}" x2="${W - padR}" y2="${padT + ch}" stroke="${THEME.muted_ink}" stroke-width="2" opacity="0.5"/>
+          ${xAxisSvg}
+          ${seriesSvg}
+        </svg>
+        ${deltaHtml}
+      </div>
+      ${P.source ? `<div class="source-footer">${UI_LABELS.source}: ${esc(P.source)}</div>` : ''}`;
+  },
+
+  bar_chart(P, el, dur) {
+    const items = P.items || [];
+    const maxV = Math.max(1, ...items.map(it => Number(it.value) || 0)) * 1.12;
+    const pTitle = easeOutExpo(norm(el, 0.0, 0.45));
+    const W = 1320, H = 540, padL = 90, padR = 40, padT = 50, padB = 84;
+    const cw = W - padL - padR, ch = H - padT - padB;
+    const step = cw / Math.max(1, items.length);
+    const barW = Math.min(126, step * 0.56);
+    const gridColor = isLight ? 'rgba(24,24,27,0.12)' : 'rgba(255,255,255,0.12)';
+
+    const grid = [0, 0.25, 0.5, 0.75, 1].map(f => {
+      const y = padT + ch * (1 - f);
+      const val = Math.round(maxV * f);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${gridColor}" stroke-width="1.5"/>
+              <text x="${padL - 16}" y="${y + 6}" text-anchor="end" fill="${THEME.muted_ink}" font-size="18" font-family="var(--font-mono)">${val}${esc(P.unit || '')}</text>`;
+    }).join('');
+
+    const bars = items.map((it, i) => {
+      const pBar = easeOutBack(norm(el, 0.2 + i * 0.14, 0.95 + i * 0.14));
+      const bh = Math.max(0, (Number(it.value) / maxV) * ch * clamp(pBar, 0, 1.06));
+      const x = padL + i * step + (step - barW) / 2;
+      const y = padT + ch - bh;
+      const fill = it.highlight ? THEME.accent_primary : (isLight ? '#27272A' : '#4B5563');
+      const pVal = easeOutCubic(norm(el, 0.65 + i * 0.14, 1.05 + i * 0.14));
+      return `
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${fill}"/>
+        <text x="${(x + barW/2).toFixed(1)}" y="${(y - 14).toFixed(1)}" text-anchor="middle" fill="${it.highlight ? THEME.accent_primary : THEME.ink}" font-size="22" font-weight="700" font-family="var(--font-mono)" opacity="${pVal}">${esc(it.value)}${esc(P.unit || '')}</text>
+        <text x="${(x + barW/2).toFixed(1)}" y="${H - 36}" text-anchor="middle" fill="${THEME.ink}" font-size="20" font-weight="600">${esc(it.label)}</text>`;
+    }).join('');
+
+    return `
+      <div style="text-align:center;width:100%;">
+        <div style="margin-bottom:26px;opacity:${pTitle};"><span class="pill-banner ink-pill">${esc(P.title || '')}</span></div>
+        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${grid}${bars}</svg>
+      </div>
+      ${P.source ? `<div class="source-footer">${UI_LABELS.source}: ${esc(P.source)}</div>` : ''}`;
+  },
+
+  scale_callout(P, el, dur) {
+    const steps = P.steps || [];
+    const activeIdx = P.active_index ?? (steps.length - 1);
+    const pBox = easeOutExpo(norm(el, 0.05, 0.55));
+    const rows = steps.map((st, i) => {
+      const pRow = easeOutCubic(norm(el, 0.18 + i * 0.12, 0.55 + i * 0.12));
+      const isAct = i === activeIdx;
+      return `<div style="padding:14px 36px;font-family:var(--font-mono);font-size:${isAct ? 42 : 34}px;font-weight:${isAct ? 700 : 500};color:${isAct ? 'var(--accent)' : 'var(--ink)'};opacity:${pRow * (isAct ? 1 : 0.72)};transform:scale(${isAct ? 1.06 : 1});">${esc(st)}</div>`;
+    }).join('');
+    return `
+      <div style="position:absolute;inset:0;opacity:0.18;filter:blur(12px);pointer-events:none;display:flex;align-items:center;justify-content:center;">
+        <svg width="1500" height="720" viewBox="0 0 1500 720">
+          <path d="M 80 120 Q 520 260, 740 580 T 1420 600" fill="none" stroke="var(--accent)" stroke-width="14"/>
+        </svg>
+      </div>
+      <div style="position:relative;z-index:2;text-align:center;">
+        ${P.title ? `<div style="margin-bottom:28px;opacity:${pBox};"><span class="pill-banner">${esc(P.title)}</span></div>` : ''}
+        <div style="display:inline-flex;flex-direction:column;border:3px solid var(--accent);background:${isLight ? 'rgba(255,255,255,0.88)' : 'rgba(18,20,24,0.88)'};padding:26px 46px;border-radius:4px;box-shadow:0 28px 80px rgba(0,0,0,0.45);transform:scale(${(0.92 + 0.08*pBox).toFixed(4)});opacity:${pBox};">
+          ${rows}
+        </div>
+        ${P.caption ? `<div style="margin-top:26px;font-size:26px;color:var(--muted);opacity:${easeOutCubic(norm(el, 0.7, 1.2))};">${esc(P.caption)}</div>` : ''}
+      </div>`;
+  },
+
+  matrix_2x2(P, el, dur) {
+    const pSquare = easeOutExpo(norm(el, 0.0, 0.5));
+    const pVLine = easeOutExpo(norm(el, 0.35, 0.95));
+    const pHLine = easeOutExpo(norm(el, 0.85, 1.45));
+    const pQuads = easeOutCubic(norm(el, 1.15, 1.85));
+    const act = P.active_quadrant ?? -1;
+    const qs = P.quadrants || ['Q1', 'Q2', 'Q3', 'Q4'];
+    const cellStyle = i => {
+      const isAct = i === act && pQuads > 0.5;
+      return `display:flex;align-items:center;justify-content:center;padding:28px;text-align:center;font-size:28px;font-weight:${isAct ? 700 : 500};background:${isAct ? THEME.accent_primary + '26' : 'transparent'};color:${isAct ? 'var(--accent)' : 'var(--ink)'};border:${isAct ? '2px solid var(--accent)' : '2px solid transparent'};opacity:${pQuads};`;
+    };
+    return `
+      <div style="text-align:center;">
+        ${P.title ? `<div style="margin-bottom:28px;"><span class="pill-banner ink-pill">${esc(P.title)}</span></div>` : ''}
+        <div style="display:grid;grid-template-columns:210px 640px;grid-template-rows:54px 540px;align-items:center;justify-items:center;opacity:${pSquare};">
+          <div></div>
+          <div style="width:100%;display:grid;grid-template-columns:1fr 1fr;font-size:22px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);">
+            <span>${esc(P.x_left || '')}</span><span>${esc(P.x_right || '')}</span>
+          </div>
+          <div style="height:100%;display:grid;grid-template-rows:1fr 1fr;align-items:center;justify-items:end;padding-right:28px;font-size:22px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);">
+            <span>${esc(P.y_top || '')}</span><span>${esc(P.y_bottom || '')}</span>
+          </div>
+          <div style="position:relative;width:640px;height:540px;background:var(--surface);border:1px solid rgba(148,163,184,0.22);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;">
+            <div style="${cellStyle(0)}">${esc(qs[0])}</div>
+            <div style="${cellStyle(1)}">${esc(qs[1])}</div>
+            <div style="${cellStyle(2)}">${esc(qs[2])}</div>
+            <div style="${cellStyle(3)}">${esc(qs[3])}</div>
+            <div style="position:absolute;left:50%;top:0;width:3px;height:${Math.round(pVLine*100)}%;background:var(--ink);opacity:0.75;transform:translateX(-1.5px);"></div>
+            <div style="position:absolute;top:50%;left:0;height:3px;width:${Math.round(pHLine*100)}%;background:var(--ink);opacity:0.75;transform:translateY(-1.5px);"></div>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  timeline(P, el, dur) {
+    const events = P.events || [];
+    const hi = P.highlight_index ?? (events.length - 1);
+    const pLine = easeOutExpo(norm(el, 0.15, 1.1));
+    const W = 1480;
+    const items = events.map((ev, i) => {
+      const pEv = easeOutBack(norm(el, 0.35 + i * 0.22, 0.85 + i * 0.22));
+      const xPct = events.length > 1 ? (i / (events.length - 1)) * 88 + 6 : 50;
+      const isHi = i === hi;
+      return `
+        <div style="position:absolute;left:${xPct}%;top:50%;transform:translate(-50%,-50%);text-align:center;width:250px;opacity:${clamp(pEv)};">
+          <div style="position:absolute;bottom:34px;left:50%;transform:translateX(-50%);width:240px;">
+            <span style="display:inline-block;padding:6px 16px;font-family:var(--font-mono);font-size:${isHi ? 24 : 20}px;font-weight:700;background:${isHi ? 'var(--accent)' : 'var(--surface)'};color:${isHi ? 'var(--hl-text)' : 'var(--ink)'};border-radius:3px;border:1px solid ${isHi ? 'var(--accent)' : 'rgba(148,163,184,0.3)'};">${esc(ev.year)}</span>
+          </div>
+          <div style="width:${isHi ? 24 : 16}px;height:${isHi ? 24 : 16}px;border-radius:50%;background:${isHi ? 'var(--accent)' : 'var(--bg)'};border:4px solid ${isHi ? 'var(--ink)' : 'var(--accent)'};margin:0 auto;"></div>
+          <div style="position:absolute;top:34px;left:50%;transform:translateX(-50%);width:250px;">
+            <div style="font-size:23px;font-weight:${isHi ? 700 : 600};color:${isHi ? 'var(--accent)' : 'var(--ink)'};">${esc(ev.label)}</div>
+            ${ev.detail ? `<div style="margin-top:6px;font-size:17px;color:var(--muted);line-height:1.35;">${esc(ev.detail)}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div style="width:100%;text-align:center;">
+        <div style="margin-bottom:50px;"><span class="pill-banner ink-pill">${esc(P.title || 'TIMELINE')}</span></div>
+        <div style="position:relative;width:${W}px;height:380px;margin:0 auto;">
+          <div style="position:absolute;left:4%;top:50%;height:6px;width:${Math.round(92 * pLine)}%;background:var(--ink);opacity:0.85;transform:translateY(-3px);border-radius:3px;"></div>
+          ${items}
+        </div>
+      </div>`;
+  },
+
+  abstraction_ladder(P, el, dur) {
+    const layers = P.layers || [];
+    const act = P.active_index ?? (layers.length - 1);
+    const pSpine = easeOutExpo(norm(el, 0.1, 1.0));
+    // Render bottom-to-top visually (reverse index)
+    const rows = layers.map((ly, i) => {
+      const pRow = easeOutBack(norm(el, 0.25 + i * 0.2, 0.78 + i * 0.2));
+      const isAct = i === act;
+      const yPct = layers.length > 1 ? 86 - (i / (layers.length - 1)) * 72 : 50;
+      return `
+        <div style="position:absolute;left:50%;top:${yPct}%;transform:translate(-50%,-50%);display:flex;align-items:center;opacity:${clamp(pRow)};">
+          <div style="width:18px;height:18px;border-radius:50%;background:${isAct ? 'var(--accent2)' : 'var(--accent)'};border:3px solid var(--bg);box-shadow:0 0 0 3px ${isAct ? 'var(--accent2)' : 'var(--accent)'};"></div>
+          <div style="width:110px;border-top:3px dotted ${isAct ? 'var(--accent2)' : 'var(--muted)'};margin:0 16px;"></div>
+          <div style="min-width:390px;padding:16px 26px;background:${isAct ? 'var(--accent)' : 'var(--surface)'};color:${isAct ? 'var(--hl-text)' : 'var(--ink)'};border-radius:4px;border:2px solid ${isAct ? 'var(--accent2)' : 'rgba(148,163,184,0.28)'};box-shadow:${isAct ? '0 14px 40px rgba(0,0,0,0.35)' : 'none'};transform:translateX(${(1-clamp(pRow))*24}px);">
+            <div style="font-size:24px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">${esc(ly.label)}</div>
+            ${ly.sub ? `<div style="font-size:17px;opacity:0.85;margin-top:4px;">${esc(ly.sub)}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        ${P.title ? `<div style="margin-bottom:14px;"><span class="pill-banner ink-pill">${esc(P.title)}</span></div>` : ''}
+        <div style="position:relative;width:1280px;height:720px;">
+          <div style="position:absolute;left:28%;top:4%;font-family:var(--font-mono);font-size:16px;letter-spacing:0.18em;color:var(--muted);transform:translateX(-50%);">${esc(P.top_label || 'HIGH ABSTRACTION')}</div>
+          <div style="position:absolute;left:28%;bottom:4%;font-family:var(--font-mono);font-size:16px;letter-spacing:0.18em;color:var(--muted);transform:translateX(-50%);">${esc(P.bottom_label || 'LOW ABSTRACTION')}</div>
+          <div style="position:absolute;left:28%;bottom:10%;width:5px;height:${Math.round(80*pSpine)}%;background:linear-gradient(to top, var(--accent2), var(--accent));transform:translateX(-2.5px);border-radius:3px;"></div>
+          <div style="position:absolute;left:28%;top:0;bottom:0;width:540px;">${rows}</div>
+        </div>
+      </div>`;
+  },
+
+  causal_flow(P, el, dur) {
+    const nodes = P.nodes || [];
+    const edges = P.edges || [];
+    const W = 1480, H = 560;
+    const n = Math.max(1, nodes.length);
+    const pos = {};
+    nodes.forEach((nd, i) => {
+      const x = n === 1 ? W/2 : 160 + (i / (n - 1)) * (W - 320);
+      const y = H / 2 + (n >= 4 && i % 2 === 1 ? -46 : 0);
+      pos[nd.id] = { x, y, nd, i };
+    });
+
+    const edgeSvg = edges.map((ed, idx) => {
+      const a = pos[ed.from], b = pos[ed.to];
+      if (!a || !b) return '';
+      const pEdge = easeOutExpo(norm(el, 0.35 + idx * 0.25, 0.95 + idx * 0.25));
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist, uy = dy / dist;
+      const x1 = a.x + ux * 124, y1 = a.y + uy * 124;
+      const x2 = b.x - ux * 130, y2 = b.y - uy * 130;
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2 - 30;
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${THEME.accent_secondary}" stroke-width="4" stroke-dasharray="${len.toFixed(1)}" stroke-dashoffset="${(len*(1-pEdge)).toFixed(1)}" marker-end="url(#arrowHead)"/>
+        ${ed.label ? `<text x="${midX.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="middle" fill="${THEME.muted_ink}" font-size="16" font-family="var(--font-mono)" opacity="${pEdge}">${esc(ed.label)}</text>` : ''}`;
+    }).join('');
+
+    const nodeSvg = nodes.map((nd, i) => {
+      const { x, y } = pos[nd.id];
+      const pN = easeOutBack(norm(el, 0.1 + i * 0.22, 0.65 + i * 0.22));
+      const isAcc = Boolean(nd.accent);
+      return `
+        <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${clamp(pN, 0.01, 1.08).toFixed(3)})" opacity="${clamp(pN)}">
+          <circle r="112" fill="${isAcc ? THEME.accent_primary : THEME.surface}" stroke="${isAcc ? THEME.accent_secondary : THEME.accent_primary}" stroke-width="4"/>
+          <text y="${nd.sub ? -6 : 6}" text-anchor="middle" fill="${isAcc ? THEME.highlight_text : THEME.ink}" font-size="25" font-weight="700">${esc(nd.label)}</text>
+          ${nd.sub ? `<text y="26" text-anchor="middle" fill="${isAcc ? THEME.highlight_text : THEME.muted_ink}" font-size="17" opacity="0.88">${esc(nd.sub)}</text>` : ''}
+        </g>`;
+    }).join('');
+
+    return `
+      <div style="text-align:center;width:100%;">
+        <div style="margin-bottom:24px;"><span class="pill-banner ink-pill">${esc(P.title || '')}</span></div>
+        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+          <defs>
+            <marker id="arrowHead" markerWidth="12" markerHeight="12" refX="8" refY="6" orient="auto">
+              <path d="M 1 1 L 10 6 L 1 11 z" fill="${THEME.accent_secondary}"/>
+            </marker>
+          </defs>
+          ${edgeSvg}
+          ${nodeSvg}
+        </svg>
+      </div>`;
+  },
+
+  proportional_compare(P, el, dur) {
+    const pct = clamp(Number(P.primary_pct) || 10, 0.5, 100);
+    const pScale = easeOutExpo(norm(el, 0.1, 0.9));
+    const pInner = easeOutBack(norm(el, 0.6, 1.35));
+    const bigR = 230;
+    const smallR = Math.max(16, bigR * Math.sqrt(pct / 100));
+    return `
+      <div style="text-align:center;">
+        <div style="margin-bottom:24px;"><span class="pill-banner">${esc(P.title || '')}</span></div>
+        <div style="font-size:32px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">
+          ${esc(P.primary_label || '')} <span style="color:var(--accent);font-family:var(--font-mono);">${pct}%</span>
+        </div>
+        <svg width="860" height="520" viewBox="0 0 860 520">
+          <circle cx="430" cy="260" r="${(bigR * pScale).toFixed(1)}" fill="${THEME.surface}" stroke="${THEME.muted_ink}" stroke-width="3" opacity="0.9"/>
+          <circle cx="430" cy="260" r="${(smallR * clamp(pInner)).toFixed(1)}" fill="${THEME.accent_primary}" stroke="${THEME.accent_secondary}" stroke-width="3"/>
+          <line x1="${(430 + smallR + 10).toFixed(1)}" y1="260" x2="730" y2="260" stroke="${THEME.accent_primary}" stroke-width="2" stroke-dasharray="5 5" opacity="${clamp(pInner)}"/>
+          <text x="742" y="266" fill="${THEME.accent_primary}" font-size="22" font-weight="700" font-family="var(--font-mono)" opacity="${clamp(pInner)}">${pct}%</text>
+          ${P.secondary_label ? `<text x="430" y="510" text-anchor="middle" fill="${THEME.muted_ink}" font-size="20" letter-spacing="0.1em">${esc(P.secondary_label)}</text>` : ''}
+        </svg>
+        ${P.caption ? `<div style="margin-top:8px;font-size:26px;color:var(--muted);max-width:980px;">${esc(P.caption)}</div>` : ''}
+      </div>`;
+  },
+
+  comparison_split(P, el, dur) {
+    const pL = easeOutExpo(norm(el, 0.05, 0.6));
+    const pR = easeOutExpo(norm(el, 0.25, 0.8));
+    const renderCol = (title, pts, accent, prog) => `
+      <div style="flex:1;background:var(--surface);border-top:7px solid ${accent};padding:46px 48px;border-radius:4px;opacity:${prog};transform:translateY(${(1-prog)*26}px);box-shadow:0 24px 60px rgba(0,0,0,0.22);">
+        <div style="font-size:40px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:${accent};margin-bottom:32px;">${esc(title)}</div>
+        <div style="display:flex;flex-direction:column;gap:22px;">
+          ${(pts || []).map((pt, i) => {
+            const pp = easeOutCubic(norm(el, 0.4 + i * 0.22, 0.85 + i * 0.22));
+            return `<div style="display:flex;align-items:flex-start;gap:16px;font-size:28px;line-height:1.38;opacity:${pp};">
+              <span style="width:12px;height:12px;border-radius:50%;background:${accent};margin-top:12px;flex-shrink:0;"></span>
+              <span>${esc(pt)}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    return `
+      <div style="width:1480px;">
+        ${P.title ? `<div style="text-align:center;margin-bottom:36px;"><span class="pill-banner ink-pill">${esc(P.title)}</span></div>` : ''}
+        <div style="display:flex;gap:48px;align-items:stretch;">
+          ${renderCol(P.left_title || 'A', P.left_points, 'var(--accent)', pL)}
+          ${renderCol(P.right_title || 'B', P.right_points, 'var(--accent2)', pR)}
+        </div>
+      </div>`;
+  },
+
+  data_table_leader(P, el, dur) {
+    const rows = P.rows || [];
+    const pHead = easeOutExpo(norm(el, 0.0, 0.45));
+    const rowsHtml = rows.map((r, i) => {
+      const pR = easeOutExpo(norm(el, 0.2 + i * 0.16, 0.72 + i * 0.16));
+      return `
+        <div style="display:grid;grid-template-columns:1fr 220px 1fr;align-items:center;padding:18px 0;opacity:${pR};transform:translateX(${(1-pR)*-24}px);">
+          <div style="font-size:32px;font-weight:600;text-align:right;padding-right:24px;">${esc(r[0])}</div>
+          <svg width="220" height="24" viewBox="0 0 220 24">
+            <circle cx="8" cy="12" r="5" fill="none" stroke="${THEME.accent_primary}" stroke-width="2.5"/>
+            <polyline points="14,12 184,12 204,20" fill="none" stroke="${THEME.accent_primary}" stroke-width="2.5" opacity="0.8"/>
+            <circle cx="210" cy="20" r="4" fill="${THEME.accent_secondary}"/>
+          </svg>
+          <div style="font-size:32px;font-weight:700;font-family:var(--font-mono);color:var(--accent);padding-left:24px;">${esc(r[1])}</div>
+        </div>`;
+    }).join('');
+    return `
+      <div style="width:1280px;">
+        <div style="display:grid;grid-template-columns:1fr 220px 1fr;margin-bottom:28px;opacity:${pHead};">
+          <div style="text-align:right;padding-right:24px;"><span class="pill-banner ink-pill">${esc(P.left_header || 'ITEM')}</span></div>
+          <div></div>
+          <div style="padding-left:24px;"><span class="pill-banner ink-pill">${esc(P.right_header || 'VALUE')}</span></div>
+        </div>
+        ${rowsHtml}
+      </div>
+      ${P.source ? `<div class="source-footer">${UI_LABELS.source}: ${esc(P.source)}</div>` : ''}`;
+  },
+
+  code_or_formula(P, el, dur) {
+    const lines = P.lines || [];
+    const act = P.active_line ?? -1;
+    const pCard = easeOutExpo(norm(el, 0.0, 0.45));
+    const isFormula = P.mode === 'formula';
+    const linesHtml = lines.map((ln, i) => {
+      const pLn = easeOutCubic(norm(el, 0.18 + i * 0.22, 0.62 + i * 0.22));
+      const isAct = i === act;
+      return `
+        <div style="display:flex;align-items:center;gap:24px;padding:14px 26px;background:${isAct ? THEME.accent_primary + '22' : 'transparent'};border-left:5px solid ${isAct ? 'var(--accent)' : 'transparent'};border-radius:3px;opacity:${pLn * (act >= 0 && !isAct ? 0.55 : 1)};">
+          <span style="font-family:var(--font-mono);font-size:20px;color:#64748B;min-width:34px;">${isFormula ? '' : String(i+1).padStart(2,'0')}</span>
+          <span style="font-family:${isFormula ? 'var(--font-serif)' : 'var(--font-mono)'};font-size:${isFormula ? 42 : 30}px;color:${isAct ? '#FFFFFF' : '#E2E8F0'};letter-spacing:${isFormula ? '0.02em' : '0'};">${esc(ln)}</span>
+        </div>`;
+    }).join('');
+    return `
+      <div style="width:1360px;opacity:${pCard};transform:translateY(${(1-pCard)*22}px);">
+        <div style="margin-bottom:26px;text-align:center;"><span class="pill-banner">${esc(P.title || (isFormula ? 'KEY EQUATION' : 'ALGORITHM'))}</span></div>
+        <div style="background:#0D1017;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:34px 28px;box-shadow:0 32px 84px rgba(0,0,0,0.5);">
+          ${linesHtml}
+        </div>
+        ${P.annotation ? `<div style="margin-top:26px;text-align:center;font-size:27px;color:var(--accent);font-weight:600;opacity:${easeOutCubic(norm(el, 0.75, 1.3))};">${esc(P.annotation)}</div>` : ''}
+      </div>`;
+  },
+
+  radial_venn_gauge(P, el, dur) {
+    const factors = P.factors || ['Factor A', 'Factor B', 'Factor C', 'Factor D'];
+    const pct = clamp(Number(P.metric_value_pct) || 65, 1, 100);
+    const pArc = easeOutExpo(norm(el, 0.35, 1.6));
+    const pCir = easeOutBack(norm(el, 0.1, 0.9));
+    const R = 215;
+    const circ = 2 * Math.PI * R;
+    const arcLen = circ * (pct / 100) * pArc;
+    const colors = [THEME.accent_primary, THEME.accent_secondary, '#F59E0B', '#38BDF8', '#A78BFA'];
+    const petals = factors.slice(0, 5).map((f, i) => {
+      const ang = (i / Math.min(5, factors.length)) * Math.PI * 2 - Math.PI / 2;
+      const cx = 360 + Math.cos(ang) * 62 * clamp(pCir);
+      const cy = 280 + Math.sin(ang) * 62 * clamp(pCir);
+      return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="88" fill="${colors[i % colors.length]}" opacity="0.45"/>`;
+    }).join('');
+    const legend = factors.slice(0, 5).map((f, i) =>
+      `<div style="display:flex;align-items:center;gap:12px;font-size:22px;color:var(--ink);">
+        <span style="width:14px;height:14px;border-radius:50%;background:${colors[i%colors.length]};"></span>${esc(f)}
+      </div>`
+    ).join('');
+    return `
+      <div style="text-align:center;width:100%;">
+        <div style="margin-bottom:18px;"><span class="pill-banner ink-pill">${esc(P.title || '')}</span></div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:64px;">
+          <svg width="780" height="560" viewBox="0 0 780 560">
+            <circle cx="360" cy="280" r="${R}" fill="none" stroke="${THEME.muted_ink}" stroke-width="2" opacity="0.28"/>
+            ${petals}
+            <circle cx="360" cy="280" r="${R}" fill="none" stroke="${THEME.accent_primary}" stroke-width="6" stroke-dasharray="${arcLen.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 360 280)" stroke-linecap="round"/>
+            <line x1="${360 + R}" y1="280" x2="650" y2="280" stroke="${THEME.muted_ink}" stroke-width="2" stroke-dasharray="4 6" opacity="${pArc}"/>
+            <text x="664" y="274" fill="${THEME.accent_primary}" font-size="34" font-weight="800" font-family="var(--font-mono)" opacity="${pArc}">${pct}%</text>
+            <text x="664" y="304" fill="${THEME.muted_ink}" font-size="18" letter-spacing="0.1em" opacity="${pArc}">${esc(P.metric_label || '')}</text>
+          </svg>
+          <div style="display:flex;flex-direction:column;gap:16px;text-align:left;min-width:260px;">${legend}</div>
+        </div>
+      </div>`;
+  },
+
+  icon_summary_strip(P, el, dur) {
+    const items = (P.items || []).slice(0, 6);
+    const pTitle = easeOutExpo(norm(el, 0.0, 0.45));
+    const cards = items.map((it, i) => {
+      const pIt = easeOutBack(norm(el, 0.2 + i * 0.18, 0.78 + i * 0.18));
+      return `
+        <div style="flex:1;max-width:250px;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:${clamp(pIt)};transform:translateY(${(1-clamp(pIt))*26}px);">
+          <div style="width:124px;height:124px;border-radius:50%;background:var(--surface);border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;color:var(--accent);margin-bottom:24px;box-shadow:0 14px 36px rgba(0,0,0,0.22);">
+            ${iconSvg(it.icon || 'check', 52, 'currentColor')}
+          </div>
+          <div style="font-size:21px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;line-height:1.3;">${esc(it.label)}</div>
+          ${it.sub ? `<div style="margin-top:8px;font-size:17px;color:var(--muted);line-height:1.38;">${esc(it.sub)}</div>` : ''}
+        </div>`;
+    }).join('');
+    return `
+      <div style="width:1540px;text-align:center;">
+        <div style="margin-bottom:68px;opacity:${pTitle};"><span class="pill-banner ink-pill">${esc(P.title || 'KEY TAKEAWAYS')}</span></div>
+        <div style="display:flex;justify-content:center;gap:34px;">${cards}</div>
+      </div>`;
+  },
+};
+
+const stageRoot = document.getElementById('stage-root');
+const captionPill = document.getElementById('caption-pill');
+let showCaptions = !IS_RENDER;
+
+function findBeatAt(t) {
+  const beats = SB.beats || [];
+  for (let i = 0; i < beats.length; i++) {
+    if (t >= beats[i].start_s && t < beats[i].end_s) return { beat: beats[i], idx: i };
+  }
+  return beats.length ? { beat: beats[beats.length - 1], idx: beats.length - 1 } : null;
+}
+
+function renderAtTime(t) {
+  const found = findBeatAt(t);
+  if (!found) return;
+  const { beat, idx } = found;
+  const el = Math.max(0, t - beat.start_s);
+  const dur = Math.max(0.5, beat.duration_s || (beat.end_s - beat.start_s));
+  const fn = RENDERERS[beat.type] || RENDERERS.kinetic_hook;
+
+  // Smooth beat-in/beat-out opacity feather (0.14s in, 0.12s out)
+  const fadeIn = clamp(el / 0.14);
+  const fadeOut = idx === SB.beats.length - 1 ? 1 : clamp((dur - el) / 0.12);
+  const alpha = Math.min(fadeIn, fadeOut);
+
+  stageRoot.style.opacity = alpha.toFixed(3);
+  stageRoot.innerHTML = fn(beat.props || {}, el, dur);
+
+  // Synced editorial caption window (shows active 8-10 word phrase around current spoken word)
+  if (showCaptions && beat.words && beat.words.length) {
+    let curW = 0;
+    for (let i = 0; i < beat.words.length; i++) {
+      if (t >= beat.words[i].start) curW = i;
+    }
+    const chunkStart = Math.floor(curW / 9) * 9;
+    const chunk = beat.words.slice(chunkStart, chunkStart + 9);
+    captionPill.style.display = 'block';
+    captionPill.innerHTML = chunk.map((w, j) => {
+      const isActive = (chunkStart + j) === curW;
+      return `<span style="${isActive ? 'color:var(--accent);font-weight:700;' : ''}">${esc(w.word)}</span>`;
+    }).join(' ');
+  } else {
+    captionPill.style.display = 'none';
+  }
+
+  // Update interactive chrome if visible
+  if (!IS_RENDER) {
+    document.getElementById('beat-status').textContent = `Beat ${idx + 1}/${SB.beats.length} · ${beat.act || ''} · ${beat.type} · music:${beat.music || 'on'}`;
+    document.querySelectorAll('.tick-chip').forEach((elChip, ci) => elChip.classList.toggle('active', ci === idx));
+  }
+}
+
+window.renderAtTime = renderAtTime;
+
+// Interactive player wiring
+function fitViewport() {
+  if (IS_RENDER) return;
+  const scale = Math.min((window.innerWidth - 36) / 1920, (window.innerHeight - 132) / 1080);
+  wrap.style.transform = `translateY(-44px) scale(${Math.max(0.2, scale)})`;
+}
+window.addEventListener('resize', fitViewport);
+fitViewport();
+
+const fmtTime = s => {
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+};
+
+if (!IS_RENDER) {
+  const audio = document.getElementById('audio-el');
+  audio.src = PAYLOAD.audioSrc;
+  const totalDur = SB.total_duration_s || 10;
+  const scrubber = document.getElementById('scrubber');
+  scrubber.max = totalDur;
+  const btnPlay = document.getElementById('btn-play');
+  const timeLabel = document.getElementById('time-label');
+  const ticksBox = document.getElementById('beat-ticks');
+
+  SB.beats.forEach((b, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'tick-chip';
+    chip.textContent = `${i+1}. ${b.type.replace(/_/g,' ')}`;
+    chip.onclick = () => { audio.currentTime = b.start_s + 0.01; renderAtTime(audio.currentTime); };
+    ticksBox.appendChild(chip);
+  });
+
+  btnPlay.onclick = () => {
+    if (audio.paused) { audio.play(); btnPlay.textContent = 'Pause'; }
+    else { audio.pause(); btnPlay.textContent = 'Play'; }
+  };
+  document.getElementById('btn-cc').onclick = e => {
+    showCaptions = !showCaptions;
+    e.target.textContent = 'CC: ' + (showCaptions ? 'On' : 'Off');
+    renderAtTime(audio.currentTime || 0);
+  };
+  document.getElementById('btn-fs').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+  scrubber.oninput = () => {
+    audio.currentTime = Number(scrubber.value);
+    renderAtTime(audio.currentTime);
+    timeLabel.textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(totalDur)}`;
+  };
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); btnPlay.click(); }
+    if (e.key.toLowerCase() === 'c') document.getElementById('btn-cc').click();
+    if (e.key.toLowerCase() === 'f') document.getElementById('btn-fs').click();
+  });
+
+  function rafLoop() {
+    const t = audio.currentTime || 0;
+    if (!audio.paused) {
+      scrubber.value = t;
+      renderAtTime(t);
+    }
+    timeLabel.textContent = `${fmtTime(t)} / ${fmtTime(totalDur)}`;
+    requestAnimationFrame(rafLoop);
+  }
+  requestAnimationFrame(rafLoop);
+}
+
+renderAtTime(0);
+window.__STAGE_READY = true;
+</script>
+</body>
+</html>

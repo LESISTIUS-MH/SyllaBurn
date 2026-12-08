@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter Explained — HD 3D CD-Torens &amp; Top-Loader Speler</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@500;600;700&display=swap');
+
+  :root {
+    --bg-0: #0A0C11;
+    --bg-1: rgba(18, 22, 31, 0.76);
+    --bg-2: rgba(28, 34, 48, 0.84);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --specular: rgba(255, 255, 255, 0.16);
+    --ink: #F4F1EA;
+    --ink-dim: #9AA4B6;
+    --accent: #E5B84B;
+    --accent-ink: #14110A;
+    --emerald: #34B887;
+    --r-outer: 16px;
+    --pad-panel: 8px;
+    --r-inner: 8px;
+    --r-pill: 999px;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-0); color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', system-ui, sans-serif;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+
+  /* Full-bleed HD 3D WebGL Viewport */
+  #gl-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    cursor: default; touch-action: none;
+  }
+  #gl-canvas.pointer { cursor: pointer; }
+  #gl-canvas.grab-cd { cursor: grab; }
+  #gl-canvas.grab-cd:active { cursor: grabbing; }
+
+  /* Subtle ambient studio vignette over canvas edges */
+  .studio-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(6, 8, 12, 0.62) 100%);
+  }
+
+  /* Top Liquid Glass Header */
+  header.top-bar {
+    position: fixed; top: 12px; left: 16px; right: 16px; height: 56px; z-index: 20;
+    background: var(--bg-1);
+    backdrop-filter: blur(26px) saturate(170%);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--specular), 0 12px 36px rgba(0, 0, 0, 0.45);
+    border-radius: var(--r-outer);
+    padding: 0 12px 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-disc {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(from 40deg, #E5B84B, #60A5FA, #34D399, #F472B6, #E5B84B);
+    box-shadow: inset 0 0 0 8px rgba(10,12,17,0.78), 0 0 0 1px rgba(255,255,255,0.22);
+  }
+  .brand-text { min-width: 0; }
+  .brand-title {
+    font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 600;
+    letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tower Switcher Strip */
+  .tower-pills {
+    display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 44vw;
+    scrollbar-width: none;
+  }
+  .tower-pills::-webkit-scrollbar { display: none; }
+  .tower-pill {
+    appearance: none; border: 1px solid var(--hairline); background: rgba(255,255,255,0.04);
+    color: var(--ink-dim); border-radius: var(--r-inner); padding: 6px 12px;
+    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: all 0.2s var(--ease-spring);
+  }
+  .tower-pill:hover { color: var(--ink); background: rgba(255,255,255,0.09); }
+  .tower-pill.active {
+    background: rgba(255,255,255,0.13); color: var(--ink);
+    border-color: var(--pill-accent, var(--accent));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+  }
+  .pill-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .btn {
+    appearance: none; border: 1px solid var(--hairline); background: rgba(255,255,255,0.06);
+    color: var(--ink); border-radius: var(--r-inner); padding: 7px 12px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.14s var(--ease-spring), background 0.18s ease, border-color 0.18s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary {
+    background: var(--accent); color: var(--accent-ink); border-color: rgba(255,255,255,0.25);
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.autoplay-on {
+    background: var(--emerald); color: #051A12; border-color: #6EE7B7;
+    box-shadow: 0 0 20px rgba(52, 184, 135, 0.35);
+  }
+  .btn.active {
+    background: rgba(229, 184, 75, 0.18); border-color: var(--accent); color: #FDE68A;
+  }
+
+  /* Left Hover / Inspected Disc Inspector Card — hidden until a CD is selected */
+  #disc-card {
+    position: fixed; left: 16px; top: 82px; width: 274px; z-index: 18;
+    background: var(--bg-1);
+    backdrop-filter: blur(26px) saturate(170%);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--specular), 0 18px 42px rgba(0, 0, 0, 0.45);
+    border-radius: var(--r-outer);
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    transform: translateX(-18px) scale(0.98); opacity: 0; pointer-events: none;
+    transition: transform 0.28s var(--ease-spring), opacity 0.22s ease;
+  }
+  #disc-card.visible {
+    transform: translateX(0) scale(1); opacity: 1; pointer-events: auto;
+  }
+  .dc-close {
+    appearance: none; border: none; background: rgba(255,255,255,0.08); color: var(--ink-dim);
+    width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .dc-close:hover { background: rgba(255,255,255,0.16); color: var(--ink); }
+  .dc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dc-code {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.08em; padding: 3px 8px; border-radius: 5px;
+    background: rgba(229, 184, 75, 0.16); color: var(--accent);
+  }
+  .dc-dur {
+    font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--ink-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .dc-title { font-family: 'Oswald', sans-serif; font-size: 20px; line-height: 1.18; letter-spacing: 0.02em; }
+  .dc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dc-actions .btn { justify-content: center; padding: 8px 10px; }
+  .dc-actions .btn.full { grid-column: 1 / -1; }
+
+  /* Right Floating Cinema Theater Panel */
+  #theater-panel {
+    position: fixed; right: 16px; top: 82px; width: min(560px, 44vw); z-index: 22;
+    background: rgba(13, 16, 23, 0.88);
+    backdrop-filter: blur(28px) saturate(175%);
+    -webkit-backdrop-filter: blur(28px) saturate(175%);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--specular), 0 24px 60px rgba(0, 0, 0, 0.65);
+    border-radius: var(--r-outer);
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+    transform: translateY(-8px) scale(0.97); opacity: 0; pointer-events: none;
+    transition: transform 0.34s var(--ease-spring), opacity 0.25s ease, width 0.3s var(--ease-spring);
+  }
+  #theater-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+  #theater-panel.expanded {
+    top: 76px; left: 16px; right: 16px; bottom: 84px; width: auto;
+  }
+
+  .th-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px;
+  }
+  .th-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .th-live {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);
+    box-shadow: 0 0 10px var(--emerald); flex-shrink: 0;
+  }
+  .th-live.paused { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .th-title {
+    font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .th-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .th-btns .btn { padding: 4px 9px; font-size: 11.5px; }
+
+  .th-screen {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; flex: 1;
+    background: #07080B; border-radius: var(--r-inner); overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  #theater-panel.expanded .th-screen { aspect-ratio: auto; height: 100%; }
+  #act-video, #act-iframe {
+    width: 100%; height: 100%; border: none; display: none; background: #07080B;
+  }
+  #act-video.show, #act-iframe.show { display: block; }
+  .th-empty {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; color: var(--ink-dim);
+    font-size: 13px; text-align: center; padding: 20px;
+  }
+
+  /* Bottom Liquid Glass Transport Dock — only appears once a CD is loaded/playing */
+  footer.transport-dock {
+    position: fixed; left: 50%; bottom: 14px; transform: translate(-50%, 24px); z-index: 20;
+    width: min(920px, calc(100vw - 32px));
+    background: var(--bg-1);
+    backdrop-filter: blur(28px) saturate(175%);
+    -webkit-backdrop-filter: blur(28px) saturate(175%);
+    border: 1px solid var(--hairline);
+    box-shadow: inset 0 1px 0 var(--specular), 0 16px 46px rgba(0, 0, 0, 0.55);
+    border-radius: var(--r-outer);
+    padding: 9px 14px;
+    display: flex; align-items: center; gap: 12px;
+    opacity: 0; pointer-events: none;
+    transition: transform 0.3s var(--ease-spring), opacity 0.24s ease;
+  }
+  footer.transport-dock.visible {
+    transform: translate(-50%, 0); opacity: 1; pointer-events: auto;
+  }
+
+  .tr-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: var(--r-inner);
+    border: 1px solid var(--hairline); background: rgba(255,255,255,0.06);
+    color: var(--ink); font-size: 14px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.16s var(--ease-spring);
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.22); }
+  .icon-btn:active { transform: scale(0.95); }
+  .icon-btn.play-main {
+    width: 42px; height: 36px; background: var(--accent); color: var(--accent-ink);
+    border-color: rgba(255,255,255,0.3); font-weight: 700;
+  }
+
+  .tr-progress { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 4px; }
+  .tr-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tr-now {
+    font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tr-time {
+    font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--ink-dim);
+    font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+  .tr-rail {
+    height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1);
+    overflow: hidden; cursor: pointer; position: relative;
+  }
+  .tr-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #FDE68A);
+    border-radius: 999px; transition: width 0.1s linear;
+  }
+
+  @media (max-width: 780px) {
+    header.top-bar { top: 8px; left: 8px; right: 8px; height: auto; flex-wrap: wrap; padding: 8px 10px; gap: 8px; }
+    .brand-title { font-size: 15px; }
+    .tower-pills { max-width: 100%; order: 3; width: 100%; }
+    .top-actions .btn { padding: 6px 9px; font-size: 11.5px; }
+    #btn-cam-studio, #btn-cam-player { display: none; }
+    #disc-card { left: 10px; right: 10px; width: auto; top: auto; bottom: 14px; }
+    #theater-panel { left: 8px; right: 8px; top: 112px; width: auto; }
+    footer.transport-dock { bottom: 8px; width: calc(100vw - 16px); padding: 8px 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl-canvas" aria-label="3D CD-Torens en Top-Loader CD-Speler"></canvas>
+<div class="studio-vignette"></div>
+
+<div id="js-blocked-notice" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(11,13,19,0.92);">
+  <div style="max-width:440px;padding:22px 24px;border-radius:16px;background:rgba(18,22,32,0.96);border:1px solid rgba(229,184,75,0.35);color:#F4F1EA;font-family:-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.5;box-shadow:0 24px 64px rgba(0,0,0,0.6);">
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#E5B84B;margin-bottom:8px;">iPhone / QuickLook Preview</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:8px;">3D-studio &amp; geluid worden geblokkeerd door deze bestands-preview</div>
+    <div style="font-size:13px;color:#B8C1D1;">Apple <b>Bestanden</b> en <b>WhatsApp</b> schakelen JavaScript &amp; 3D WebGL uit bij lokale <code>.html</code>-bestanden. Open dit bestand via een lokale HTML-viewer app (bv. <b>HTML Viewer Q</b> of <b>Documents</b>) op iPhone, of met <b>Chrome</b> op Android / desktop.</div>
+  </div>
+</div>
+
+<header class="top-bar">
+  <div class="brand">
+    <div class="brand-disc" aria-hidden="true"></div>
+    <div class="brand-text">
+      <div class="brand-title" id="course-title">Chapter Explained</div>
+      <div class="brand-sub" id="course-sub">HD 3D CD-Torens</div>
+    </div>
+  </div>
+
+  <nav class="tower-pills" id="tower-pills" aria-label="Hoofdstuk CD-Torens"></nav>
+
+  <div class="top-actions">
+    <button class="btn" id="btn-autoplay" title="Speelt automatisch elke CD in de actieve toren na elkaar af">
+      <span>⟳</span><span id="autoplay-lbl">Autoplay Toren</span>
+    </button>
+    <button class="btn" id="btn-cam-studio" title="Overzicht studio">Studio</button>
+    <button class="btn" id="btn-cam-player" title="Close-up op de 3D CD-speler">Speler</button>
+    <button class="btn" id="btn-theater" title="Toon/verberg videoscherm">Scherm</button>
+  </div>
+</header>
+
+<aside id="disc-card" aria-label="Geselecteerde CD informatie">
+  <div class="dc-head">
+    <span class="dc-code" id="dc-code">WPO 1 · DISC 01</span>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="dc-dur" id="dc-dur">00:00</span>
+      <button class="dc-close" id="btn-put-back" title="Zet CD terug in toren (Esc)" aria-label="Terugzetten">✕</button>
+    </div>
+  </div>
+  <div class="dc-title" id="dc-title">Kies een CD uit de toren</div>
+  <div class="dc-actions">
+    <button class="btn primary full" id="btn-load-disc">▶ Inladen &amp; Afspelen</button>
+    <button class="btn" id="btn-flip-case">↻ Flip hoesje</button>
+    <button class="btn" id="btn-open-case">◰ Open hoesje</button>
+  </div>
+</aside>
+
+<section id="theater-panel" aria-label="Video theater">
+  <div class="th-bar">
+    <div class="th-meta">
+      <span class="th-live paused" id="th-live"></span>
+      <span class="th-title" id="th-title">Geen CD ingeladen</span>
+    </div>
+    <div class="th-btns">
+      <button class="btn" id="btn-mode-toggle" title="Wissel tussen 1080p MP4 en interactieve GSAP-stage">MP4</button>
+      <button class="btn" id="btn-expand" title="Vergroot / verklein scherm">⤢</button>
+      <button class="btn" id="btn-close-theater" title="Verberg scherm">✕</button>
+    </div>
+  </div>
+  <div class="th-screen">
+    <video id="act-video" controls playsinline></video>
+    <iframe id="act-iframe" title="Interactieve Akte Speler" allow="autoplay; fullscreen"></iframe>
+    <div class="th-empty" id="th-empty">
+      <div>Klik een 3D CD in de toren of druk op <b>Autoplay Toren</b> om te starten.</div>
+    </div>
+  </div>
+</section>
+
+<footer class="transport-dock" id="transport-dock">
+  <div class="tr-controls">
+    <button class="icon-btn" id="btn-prev" title="Vorige CD (←)" aria-label="Vorige CD">⏮</button>
+    <button class="icon-btn play-main" id="btn-play" title="Afspelen / Pauze (Space)" aria-label="Play/Pause">▶</button>
+    <button class="icon-btn" id="btn-next" title="Volgende CD (→)" aria-label="Volgende CD">⏭</button>
+    <button class="icon-btn" id="btn-eject" title="CD uitwerpen (E)" aria-label="Eject">⏏</button>
+  </div>
+  <div class="tr-progress">
+    <div class="tr-row">
+      <span class="tr-now" id="tr-now">Klaar — klik een CD in de toren of druk op Autoplay</span>
+      <span class="tr-time" id="tr-time">00:00 / 00:00</span>
+    </div>
+    <div class="tr-rail" id="tr-rail" role="slider" aria-label="Voortgang" tabindex="0">
+      <div class="tr-fill" id="tr-fill"></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* === Embedded Three.js (offline & file:// safe) === */
+__THREE_JS_BUNDLE__
+</script>
+<script id="gsap-bundle-src">
+/* === Embedded GSAP 3.13 (offline & file:// safe) === */
+__GSAP_JS_BUNDLE__
+</script>
+<script>
+(() => {
+  'use strict';
+  const jsNotice = document.getElementById('js-blocked-notice');
+  if (jsNotice) jsNotice.remove();
+
+  const SHELF = __SHELF_PAYLOAD__;
+  const TOWERS = SHELF.towers || [];
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 780;
+  const TEX_SZ = IS_MOBILE ? 256 : 512;
+  const TEX_SCALE = TEX_SZ / 1024;
+  const TEX_ANISO = IS_MOBILE ? 1 : 8;
+  const fmt = (s) => {
+    const n = Math.max(0, Math.floor(Number(s) || 0));
+    return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  };
+
+  /* =========================================================
+     1. WEBGL RENDERER + PROCEDURAL STUDIO PMREM ENVIRONMENT
+     ========================================================= */
+  const canvas = document.getElementById('gl-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE, powerPreference: IS_MOBILE ? 'default' : 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  renderer.shadowMap.enabled = !IS_MOBILE;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0B0D13);
+  scene.fog = new THREE.FogExp2(0x0B0D13, 0.026);
+
+  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 120);
+  camera.position.set(0.4, 4.9, 10.6);
+
+  // Build crisp procedural studio softbox HDR-like environment for metallic & glass reflections
+  function buildStudioEnvMap() {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x0C1018);
+
+    const softboxes = [
+      { pos: [-8, 12, 8], rot: [Math.PI / 3, 0.4, 0], size: [14, 8], color: 0xFFF4E0, intensity: 3.8 },
+      { pos: [11, 7, 5], rot: [0.2, -Math.PI / 2.2, 0], size: [10, 6], color: 0xB8D8FF, intensity: 2.9 },
+      { pos: [0, 10, -10], rot: [Math.PI / 2.4, 0, 0], size: [18, 4], color: 0xFFE2B0, intensity: 2.4 },
+      { pos: [-10, 3, -6], rot: [0, Math.PI / 2, 0], size: [8, 5], color: 0x60A5FA, intensity: 1.6 },
+    ];
+    softboxes.forEach((sb) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(sb.size[0], sb.size[1]),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(sb.color).multiplyScalar(sb.intensity), side: THREE.DoubleSide })
+      );
+      m.position.set(...sb.pos);
+      m.rotation.set(...sb.rot);
+      envScene.add(m);
+    });
+    const rt = pmrem.fromScene(envScene, 0.04);
+    pmrem.dispose();
+    return rt.texture;
+  }
+  try {
+    scene.environment = buildStudioEnvMap();
+  } catch (_) {
+    // Some mobile WebViews lack float PMREM targets; directional 3-point rig still lights scene cleanly
+  }
+
+  // 3-Point Studio Lighting Rig
+  const hemi = new THREE.HemisphereLight(0xDCE8FF, 0x1A1410, 0.55);
+  scene.add(hemi);
+
+  const keyLight = new THREE.DirectionalLight(0xFFF3DE, 2.2);
+  keyLight.position.set(-5.5, 11.5, 7.5);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 1;
+  keyLight.shadow.camera.far = 32;
+  keyLight.shadow.camera.left = -10;
+  keyLight.shadow.camera.right = 10;
+  keyLight.shadow.camera.top = 10;
+  keyLight.shadow.camera.bottom = -10;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight(0x9BC4FF, 0.95);
+  fillLight.position.set(8.5, 6.0, 5.0);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.PointLight(0xF5C469, 1.35, 22, 1.6);
+  rimLight.position.set(1.5, 5.2, -5.5);
+  scene.add(rimLight);
+
+  /* =========================================================
+     2. PROCEDURAL HI-RES PBR TEXTURE GENERATORS
+     ========================================================= */
+  function makeBrushedMetalTexture(baseHex = '#9EA5B0', streakHex = '#CBD2DC') {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y++) {
+      const a = 0.04 + Math.random() * 0.11;
+      ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(10,14,22,${a})`;
+      ctx.fillRect(0, y, 512, 1);
+    }
+    ctx.fillStyle = streakHex;
+    ctx.globalAlpha = 0.08;
+    for (let i = 0; i < 160; i++) {
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 40 + Math.random() * 140, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeWalnutTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 512, 0);
+    g.addColorStop(0, '#3A261A');
+    g.addColorStop(0.5, '#4A3122');
+    g.addColorStop(1, '#332116');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 240; i++) {
+      const x = Math.random() * 512;
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(18,10,6,0.22)' : 'rgba(110,74,48,0.16)';
+      ctx.lineWidth = 1 + Math.random() * 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.bezierCurveTo(x + (Math.random() - 0.5) * 18, 170, x + (Math.random() - 0.5) * 18, 340, x, 512);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function wrapCanvasText(ctx, text, x, y, maxW, lineH, maxLines = 4) {
+    const words = String(text || '').split(/\s+/);
+    let line = '';
+    let drawn = 0;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? `${line} ${words[i]}` : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, y + drawn * lineH);
+        drawn++;
+        if (drawn >= maxLines) return drawn;
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line && drawn < maxLines) {
+      ctx.fillText(line, x, y + drawn * lineH);
+      drawn++;
+    }
+    return drawn;
+  }
+
+  function makeFrontCoverTexture(disc, tower) {
+    const c = document.createElement('canvas');
+    c.width = TEX_SZ; c.height = TEX_SZ;
+    const ctx = c.getContext('2d');
+    ctx.scale(TEX_SCALE, TEX_SCALE);
+
+    // Deep editorial charcoal archival card
+    const bg = ctx.createLinearGradient(0, 0, 1024, 1024);
+    bg.addColorStop(0, '#181C26');
+    bg.addColorStop(1, '#0C0F16');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Subtle blueprint / editorial grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx.lineWidth = 2;
+    for (let p = 64; p < 1024; p += 64) {
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 1024); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(1024, p); ctx.stroke();
+    }
+
+    // Accent geometric header stripe & circular vinyl/disc motif
+    ctx.fillStyle = tower.accent;
+    ctx.fillRect(0, 0, 1024, 24);
+    ctx.fillRect(68, 86, 10, 130);
+
+    // Subtle large background ring motif
+    ctx.save();
+    ctx.strokeStyle = tower.accent;
+    ctx.globalAlpha = 0.14;
+    ctx.lineWidth = 34;
+    ctx.beginPath(); ctx.arc(820, 740, 290, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(820, 740, 220, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(820, 740, 140, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // Top metadata badge
+    ctx.fillStyle = tower.accent;
+    ctx.font = '700 34px "JetBrains Mono", monospace';
+    ctx.fillText(`${tower.code}  ·  DISC ${String(disc.discNumber).padStart(2, '0')}`, 104, 132);
+
+    ctx.fillStyle = '#9BA6B8';
+    ctx.font = '500 28px "Inter", sans-serif';
+    ctx.fillText((tower.course || tower.title).slice(0, 44).toUpperCase(), 104, 182);
+
+    // Giant stylized disc numeral watermark
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.globalAlpha = 0.06;
+    ctx.font = '700 420px "Oswald", sans-serif';
+    ctx.fillText(String(disc.discNumber).padStart(2, '0'), 540, 560);
+    ctx.restore();
+
+    // Bold Editorial Act Title
+    ctx.fillStyle = '#F7F4ED';
+    ctx.font = '700 84px "Oswald", sans-serif';
+    wrapCanvasText(ctx, disc.title.toUpperCase(), 72, 390, 860, 96, 4);
+
+    // Bottom editorial info strip
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(72, 825, 880, 2);
+
+    ctx.fillStyle = '#E5E7EB';
+    ctx.font = '700 30px "JetBrains Mono", monospace';
+    ctx.fillText(`SPEELDUUR ${fmt(disc.duration_s)}`, 72, 895);
+
+    ctx.fillStyle = tower.accent;
+    const count = (disc.concepts || []).length;
+    ctx.fillText(`${count} LEERSTOF-BEGRIPPEN`, 72, 945);
+
+    // Corner SyllaBurn HI-FI stamp
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(726, 862, 224, 92);
+    ctx.fillStyle = '#F7F4ED';
+    ctx.font = '700 28px "Oswald", sans-serif';
+    ctx.fillText('SYLLABURN', 754, 902);
+    ctx.fillStyle = tower.accent;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText('HD 3D STUDIO', 762, 936);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = TEX_ANISO;
+    return tex;
+  }
+
+  function makeBackCoverTexture(disc, tower) {
+    const c = document.createElement('canvas');
+    c.width = TEX_SZ; c.height = TEX_SZ;
+    const ctx = c.getContext('2d');
+    ctx.scale(TEX_SCALE, TEX_SCALE);
+
+    ctx.fillStyle = '#11151E';
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    ctx.fillStyle = tower.accent;
+    ctx.fillRect(0, 0, 1024, 18);
+
+    ctx.fillStyle = tower.accent;
+    ctx.font = '700 28px "JetBrains Mono", monospace';
+    ctx.fillText(`TRACKLIST & LEERSTOF-INDEX  ·  ${tower.code} / DISC ${String(disc.discNumber).padStart(2, '0')}`, 64, 92);
+
+    ctx.fillStyle = '#F7F4ED';
+    ctx.font = '700 54px "Oswald", sans-serif';
+    wrapCanvasText(ctx, disc.title.toUpperCase(), 64, 168, 896, 62, 2);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(64, 265, 896, 2);
+
+    const items = (disc.concepts && disc.concepts.length)
+      ? disc.concepts
+      : ['Volledige academische uitleg van deze akte', 'Inclusief wetsartikelen, uitzonderingen & examencasussen'];
+
+    let y = 328;
+    items.slice(0, 5).forEach((concept, idx) => {
+      ctx.fillStyle = tower.accent;
+      ctx.font = '700 28px "JetBrains Mono", monospace';
+      ctx.fillText(`${String(idx + 1).padStart(2, '0')}.`, 64, y);
+      ctx.fillStyle = '#DCE3EF';
+      ctx.font = '500 29px "Inter", sans-serif';
+      const lines = wrapCanvasText(ctx, concept, 132, y, 824, 38, 3);
+      y += lines * 38 + 26;
+    });
+
+    // Authentic CD Barcode at bottom right
+    ctx.fillStyle = '#F4F1EA';
+    ctx.fillRect(720, 864, 240, 104);
+    ctx.fillStyle = '#0D1017';
+    let bx = 738;
+    for (let i = 0; i < 42; i++) {
+      const w = (i * 7 + disc.discNumber * 3) % 3 === 0 ? 5 : 2;
+      ctx.fillRect(bx, 878, w, 62);
+      bx += w + ((i % 2) ? 3 : 2);
+      if (bx > 944) break;
+    }
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillText(`${tower.code.replace(/\s+/g, '')}-D${String(disc.discNumber).padStart(2, '0')}`, 760, 960);
+
+    ctx.fillStyle = '#8F9BB0';
+    ctx.font = '500 24px "JetBrains Mono", monospace';
+    ctx.fillText(`DUUR ${fmt(disc.duration_s)}  ·  100% COVERAGE VERIFIED`, 64, 920);
+    ctx.fillText('COMPACT DISC DIGITAL EXPLAINER EDITION', 64, 958);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = TEX_ANISO;
+    return tex;
+  }
+
+  function makeSpineTexture(disc, tower) {
+    const c = document.createElement('canvas');
+    c.width = TEX_SZ; c.height = Math.round(TEX_SZ / 8);
+    const ctx = c.getContext('2d');
+    ctx.scale(TEX_SCALE, TEX_SCALE);
+    ctx.fillStyle = '#151923';
+    ctx.fillRect(0, 0, 1024, 128);
+    ctx.fillStyle = tower.accent;
+    ctx.fillRect(0, 0, 26, 128);
+    ctx.fillRect(998, 0, 26, 128);
+
+    ctx.fillStyle = tower.accent;
+    ctx.font = '700 44px "JetBrains Mono", monospace';
+    ctx.fillText(`D${String(disc.discNumber).padStart(2, '0')}`, 48, 80);
+
+    ctx.fillStyle = '#F7F4ED';
+    ctx.font = '600 44px "Oswald", sans-serif';
+    ctx.fillText(disc.title.toUpperCase().slice(0, 38), 160, 80);
+
+    ctx.fillStyle = '#9BA6B8';
+    ctx.font = '700 34px "JetBrains Mono", monospace';
+    ctx.fillText(fmt(disc.duration_s), 862, 78);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = TEX_ANISO;
+    return tex;
+  }
+
+  function makeDiscTopTexture(disc, tower) {
+    const c = document.createElement('canvas');
+    c.width = TEX_SZ; c.height = TEX_SZ;
+    const ctx = c.getContext('2d');
+    ctx.scale(TEX_SCALE, TEX_SCALE);
+    const cx = 512, cy = 512;
+
+    // Metallic dark silkscreened disc label
+    const rad = ctx.createRadialGradient(cx, cy, 120, cx, cy, 510);
+    rad.addColorStop(0, '#272D3B');
+    rad.addColorStop(0.28, '#161A24');
+    rad.addColorStop(1, '#0F131C');
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Bold accent half-arc ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, 488, -Math.PI * 0.85, Math.PI * 0.2);
+    ctx.lineWidth = 44;
+    ctx.strokeStyle = tower.accent;
+    ctx.stroke();
+
+    // Fine concentric metallic grooves
+    for (let r = 190; r < 460; r += 28) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Center mirror clamping ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, 172, 0, Math.PI * 2);
+    ctx.fillStyle = '#C9D2DF';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 148, 0, Math.PI * 2);
+    ctx.strokeStyle = '#6B7485';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+
+    // Giant disc number + crisp typography
+    ctx.fillStyle = tower.accent;
+    ctx.font = '700 132px "Oswald", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`0${disc.discNumber}`.slice(-2), cx, 295);
+
+    ctx.fillStyle = '#F7F4ED';
+    ctx.font = '700 40px "Oswald", sans-serif';
+    ctx.fillText(tower.code, cx, 738);
+
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 30px "Inter", sans-serif';
+    const shortTitle = disc.title.replace(/^\d+\.\s*/, '').slice(0, 28);
+    ctx.fillText(shortTitle, cx, 790);
+
+    ctx.fillStyle = tower.accent;
+    ctx.font = '700 24px "JetBrains Mono", monospace';
+    ctx.fillText(`HI-FI EXPLAINER · ${fmt(disc.duration_s)}`, cx, 838);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function makeIridescentBottomTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.scale(0.5, 0.5);
+    const cx = 512, cy = 512;
+
+    // Base mirror silver polycarbonate
+    ctx.fillStyle = '#CFD8E6';
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Anisotropic rainbow diffraction wedges (classic real CD optical interference!)
+    const wedges = [
+      { a0: -0.5, a1: 0.35, cols: ['rgba(96,165,250,0.65)', 'rgba(52,211,153,0.65)', 'rgba(251,191,36,0.58)', 'rgba(244,114,182,0.55)'] },
+      { a0: Math.PI - 0.5, a1: Math.PI + 0.35, cols: ['rgba(167,139,250,0.65)', 'rgba(56,189,248,0.65)', 'rgba(52,211,153,0.55)', 'rgba(251,191,36,0.52)'] },
+    ];
+    wedges.forEach((w) => {
+      const steps = 36;
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps;
+        const ang = w.a0 + (w.a1 - w.a0) * t;
+        const ci = Math.min(w.cols.length - 1, Math.floor(t * w.cols.length));
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, 512, ang, ang + 0.045);
+        ctx.closePath();
+        ctx.fillStyle = w.cols[ci];
+        ctx.fill();
+      }
+    });
+
+    // Concentric micro-groove data tracks
+    for (let r = 178; r < 502; r += 4) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = r % 12 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(20,30,48,0.08)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function makeTowerPlaqueTexture(tower) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.scale(0.5, 0.5);
+    ctx.fillStyle = '#12151E';
+    ctx.fillRect(0, 0, 1024, 256);
+    ctx.strokeStyle = tower.accent;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, 1004, 236);
+
+    ctx.fillStyle = tower.accent;
+    ctx.font = '700 66px "Oswald", sans-serif';
+    ctx.fillText(tower.code, 48, 106);
+
+    ctx.fillStyle = '#9BA6B8';
+    ctx.font = '700 34px "JetBrains Mono", monospace';
+    ctx.fillText(`${tower.discs.length} CD'S  ·  ${fmt(tower.total_duration_s)}`, 48, 162);
+
+    ctx.fillStyle = '#F4F1EA';
+    ctx.font = '600 34px "Inter", sans-serif';
+    const cleanTitle = tower.title.replace(/^WPO\s*\d+\s*[—–-]\s*/i, '');
+    ctx.fillText(cleanTitle.slice(0, 42), 48, 214);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  /* =========================================================
+     3. SHARED PBR MATERIALS & ARCHITECTURAL STUDIO DESK
+     ========================================================= */
+  const brushedTex = makeBrushedMetalTexture('#9CA4B0', '#E2E8F0');
+  const darkMetalTex = makeBrushedMetalTexture('#242936', '#475569');
+  const walnutTex = makeWalnutTexture();
+  const iridBottomTex = makeIridescentBottomTexture();
+
+  const matAlumSilver = new THREE.MeshStandardMaterial({
+    map: brushedTex, color: 0xD2D8E2, metalness: 0.88, roughness: 0.25, envMapIntensity: 1.25,
+  });
+  const matAlumDark = new THREE.MeshStandardMaterial({
+    map: darkMetalTex, color: 0x262C39, metalness: 0.82, roughness: 0.34, envMapIntensity: 1.1,
+  });
+  const matWalnut = new THREE.MeshStandardMaterial({
+    map: walnutTex, color: 0x7A553D, metalness: 0.08, roughness: 0.56, envMapIntensity: 0.7,
+  });
+  const matObsidian = new THREE.MeshStandardMaterial({
+    color: 0x10131B, metalness: 0.28, roughness: 0.45,
+  });
+  const matClearCrystal = new THREE.MeshPhysicalMaterial({
+    color: 0xEFF6FF, transparent: true, opacity: 0.24, roughness: 0.06, metalness: 0.05,
+    clearcoat: 1.0, clearcoatRoughness: 0.05, reflectivity: 0.95, envMapIntensity: 1.8, depthWrite: false,
+  });
+  const matSmokedGlass = new THREE.MeshPhysicalMaterial({
+    color: 0x1A2233, transparent: true, opacity: 0.34, roughness: 0.05, metalness: 0.1,
+    clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 1.0, envMapIntensity: 2.0, depthWrite: false,
+  });
+  const matBrass = new THREE.MeshStandardMaterial({
+    color: 0xD8AE52, metalness: 0.92, roughness: 0.22, envMapIntensity: 1.4,
+  });
+
+  // Architectural Matte Slate Studio Console Desk (dynamically spans all towers to the left!)
+  const deskGroup = new THREE.Group();
+  const deskWidth = Math.max(40, 22 + TOWERS.length * 6);
+  const deskCenterX = -Math.max(0, (TOWERS.length - 1) * 1.4);
+  const deskSlab = new THREE.Mesh(
+    new THREE.BoxGeometry(deskWidth, 0.34, 10.5),
+    new THREE.MeshStandardMaterial({ color: 0x151923, metalness: 0.18, roughness: 0.72 })
+  );
+  deskSlab.position.set(deskCenterX, -0.17, 0);
+  deskSlab.receiveShadow = true;
+  deskGroup.add(deskSlab);
+
+  // Subtle brass architectural trim line embedded along front desk edge
+  const deskTrim = new THREE.Mesh(new THREE.BoxGeometry(deskWidth, 0.03, 0.04), matBrass);
+  deskTrim.position.set(deskCenterX, -0.01, 5.26);
+  deskGroup.add(deskTrim);
+  scene.add(deskGroup);
+
+  /* =========================================================
+     4. HD 3D CD DISC + HINGED JEWEL CASE FACTORY
+     ========================================================= */
+  const CASE_W = 1.62;
+  const CASE_H = 1.46;
+  const CASE_D = 0.14;
+  const DISC_R = 0.64;
+
+  function createCdDisc(discData, tower) {
+    const g = new THREE.Group();
+    const topTex = makeDiscTopTexture(discData, tower);
+
+    // Outer polycarbonate edge + data platter (hollow cylinder ring)
+    const rimGeo = new THREE.CylinderGeometry(DISC_R, DISC_R, 0.022, 64, 1, true);
+    const rimMat = new THREE.MeshPhysicalMaterial({ color: 0xE2E8F0, metalness: 0.3, roughness: 0.1, clearcoat: 1.0 });
+    g.add(new THREE.Mesh(rimGeo, rimMat));
+
+    // Top printed label ring (real hole in center!)
+    const topGeo = new THREE.RingGeometry(0.115, DISC_R, 64);
+    topGeo.rotateX(-Math.PI / 2);
+    const topMat = new THREE.MeshPhysicalMaterial({
+      map: topTex, metalness: 0.35, roughness: 0.24, clearcoat: 0.95, clearcoatRoughness: 0.08,
+    });
+    const topMesh = new THREE.Mesh(topGeo, topMat);
+    topMesh.position.y = 0.012;
+    topMesh.castShadow = true;
+    g.add(topMesh);
+
+    // Bottom iridescent rainbow diffraction surface
+    const botGeo = new THREE.RingGeometry(0.115, DISC_R, 64);
+    botGeo.rotateX(Math.PI / 2);
+    const botMat = new THREE.MeshPhysicalMaterial({
+      map: iridBottomTex, metalness: 0.88, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.7,
+    });
+    const botMesh = new THREE.Mesh(botGeo, botMat);
+    botMesh.position.y = -0.012;
+    g.add(botMesh);
+
+    // Inner clear polycarbonate clamping hub ring
+    const hubRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.115, 0.014, 12, 36),
+      new THREE.MeshPhysicalMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.6, roughness: 0.08, clearcoat: 1 })
+    );
+    hubRing.rotation.x = Math.PI / 2;
+    g.add(hubRing);
+
+    return g;
+  }
+
+  const interactiveHits = []; // raycastable meshes -> metadata
+  const towerObjects = [];
+  const allDiscEntries = [];
+
+  function createJewelCase(discData, tower, towerIdx, discIdx, slotLocalPos) {
+    const root = new THREE.Group();
+    root.position.copy(slotLocalPos);
+
+    // 1. Dark charcoal tray body + back cover art
+    const backTex = makeBackCoverTexture(discData, tower);
+    const spineTex = makeSpineTexture(discData, tower);
+
+    const trayMats = [
+      matObsidian, // +X right edge
+      new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.32, metalness: 0.15 }), // -X left spine
+      matObsidian, // +Y top
+      matObsidian, // -Y bottom
+      matObsidian, // +Z front tray face (inside)
+      new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.28, metalness: 0.08 }), // -Z back inlay!
+    ];
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D * 0.55), trayMats);
+    tray.position.z = -CASE_D * 0.22;
+    tray.castShadow = true;
+    tray.receiveShadow = true;
+    root.add(tray);
+
+    // Front readable horizontal spine strip on the +Y edge (so when stacked flat in tower, the edge facing camera is 100% crisp!)
+    const frontSpinePlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(CASE_W - 0.04, CASE_D * 0.86),
+      new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.28, metalness: 0.12 })
+    );
+    frontSpinePlate.position.set(0, -CASE_H / 2 - 0.002, 0);
+    frontSpinePlate.rotation.x = Math.PI / 2;
+    root.add(frontSpinePlate);
+
+    // Recessed circular disc tray well & center rosette hub inside tray
+    const wellRing = new THREE.Mesh(new THREE.RingGeometry(DISC_R + 0.02, DISC_R + 0.07, 48), matAlumDark);
+    wellRing.position.set(0.04, 0, CASE_D * 0.06);
+    root.add(wellRing);
+
+    const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.115, 0.04, 16), matObsidian);
+    rosette.rotation.x = Math.PI / 2;
+    rosette.position.set(0.04, 0, CASE_D * 0.08);
+    root.add(rosette);
+
+    // 2. Hinged crystal front lid (pivots around left spine x = -CASE_W/2!)
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(-CASE_W / 2, 0, CASE_D * 0.05);
+    root.add(lidPivot);
+
+    const frontTex = makeFrontCoverTexture(discData, tower);
+    const frontArt = new THREE.Mesh(
+      new THREE.PlaneGeometry(CASE_W - 0.07, CASE_H - 0.07),
+      new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.26, metalness: 0.06 })
+    );
+    frontArt.position.set(CASE_W / 2, 0, CASE_D * 0.36);
+    lidPivot.add(frontArt);
+
+    // Crystal clear polystyrene jewel lid outer shell
+    const lidCrystal = new THREE.Mesh(new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D * 0.42), matClearCrystal);
+    lidCrystal.position.set(CASE_W / 2, 0, CASE_D * 0.25);
+    lidPivot.add(lidCrystal);
+
+    // Clear ribbed hinge spine accent
+    const spineRib = new THREE.Mesh(new THREE.BoxGeometry(0.11, CASE_H, CASE_D * 0.96), matClearCrystal);
+    spineRib.position.set(0.055, 0, 0);
+    lidPivot.add(spineRib);
+
+    // 3. The physical iridescent 3D CD seated inside the tray (standing parallel to XY plane when in case)
+    const discHolder = new THREE.Group();
+    discHolder.position.set(0.04, 0, CASE_D * 0.09);
+    root.add(discHolder);
+
+    const discMesh = createCdDisc(discData, tower);
+    discMesh.rotation.x = Math.PI / 2; // face forward inside jewel case
+    discHolder.add(discMesh);
+
+    // Orient jewel case flat-stacked inside the vertical CD tower so the front spine faces the viewer (+Z)
+    // Standing upright in tower? No — horizontal slots in a CD tower look iconic, with spine facing +Z!
+    root.rotation.set(-Math.PI / 2, 0, 0);
+
+    const entry = {
+      towerIdx,
+      discIdx,
+      tower,
+      disc: discData,
+      root,
+      lidPivot,
+      discHolder,
+      discMesh,
+      slotPos: slotLocalPos.clone(),
+      slotRot: new THREE.Euler(-Math.PI / 2, 0, 0),
+      ledMesh: null,
+      isFlipped: false,
+      isOpen: false,
+      inPlayer: false,
+    };
+
+    // Tag all clickable meshes for raycasting
+    [tray, frontArt, lidCrystal, frontSpinePlate].forEach((mesh) => {
+      mesh.userData = { kind: 'disc', entry };
+      interactiveHits.push(mesh);
+    });
+
+    allDiscEntries.push(entry);
+    return entry;
+  }
+
+  /* =========================================================
+     5. HD 3D ARCHITECTURAL CD TOWERS (1 TOWER PER CHAPTER/WPO)
+     ========================================================= */
+  const TOWER_SPACING = 2.75;
+  const SLOT_PITCH = 0.30;
+
+  function buildTowers() {
+    // Anchor Tower 1 right beside the CD player and grow each additional tower further to the LEFT!
+    const anchorX = -1.25;
+
+    TOWERS.forEach((tower, tIdx) => {
+      const tGroup = new THREE.Group();
+      const tx = anchorX - tIdx * TOWER_SPACING;
+      const tz = -0.35;
+      tGroup.position.set(tx, 0, tz);
+      tGroup.rotation.y = 0.12; // subtle architectural angle toward viewer
+
+      const numDiscs = Math.max(4, tower.discs.length);
+      const rackH = 0.26 + numDiscs * SLOT_PITCH + 0.16;
+      const rackW = CASE_W + 0.34;
+      const rackD = CASE_H + 0.24;
+
+      // Weighted chamfered aluminum base plinth
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(rackW + 0.22, 0.28, rackD + 0.26), matAlumDark);
+      plinth.position.set(0, 0.14, 0);
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      tGroup.add(plinth);
+
+      // Front illuminated architectural nameplate on plinth
+      const plaqueTex = makeTowerPlaqueTexture(tower);
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(rackW + 0.06, 0.24),
+        new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.3, metalness: 0.25 })
+      );
+      plaque.position.set(0, 0.14, (rackD + 0.26) / 2 + 0.006);
+      tGroup.add(plaque);
+
+      // Warm walnut side columns + anodized aluminum inner tracks
+      [-1, 1].forEach((side) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, rackH, rackD), matWalnut);
+        pillar.position.set(side * (rackW / 2 - 0.07), 0.28 + rackH / 2, 0);
+        pillar.castShadow = true;
+        pillar.receiveShadow = true;
+        tGroup.add(pillar);
+
+        const inlay = new THREE.Mesh(new THREE.BoxGeometry(0.025, rackH - 0.12, 0.04), matAlumSilver);
+        inlay.position.set(side * (rackW / 2 - 0.04), 0.28 + rackH / 2, rackD / 2 + 0.005);
+        tGroup.add(inlay);
+      });
+
+      // Back spine column (matte aluminum)
+      const backCol = new THREE.Mesh(new THREE.BoxGeometry(rackW - 0.18, rackH, 0.08), matAlumDark);
+      backCol.position.set(0, 0.28 + rackH / 2, -rackD / 2 + 0.04);
+      backCol.castShadow = true;
+      tGroup.add(backCol);
+
+      // Top walnut + brass crown cap
+      const topCap = new THREE.Mesh(new THREE.BoxGeometry(rackW + 0.1, 0.12, rackD + 0.08), matWalnut);
+      topCap.position.set(0, 0.28 + rackH + 0.06, 0);
+      topCap.castShadow = true;
+      tGroup.add(topCap);
+
+      const accentStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(rackW - 0.12, 0.025, 0.03),
+        new THREE.MeshStandardMaterial({ color: tower.accent, emissive: tower.accent, emissiveIntensity: 0.65 })
+      );
+      accentStrip.position.set(0, 0.28 + rackH + 0.01, rackD / 2 + 0.03);
+      tGroup.add(accentStrip);
+
+      // Milled divider fins + jewel case slots (top-to-bottom: Disc 01 at top for natural reading order!)
+      const entries = [];
+      const topSlotY = 0.48 + (tower.discs.length - 1) * SLOT_PITCH;
+      tower.discs.forEach((discData, dIdx) => {
+        const y = topSlotY - dIdx * SLOT_PITCH;
+        // Thin milled aluminum shelf under each slot
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(rackW - 0.26, 0.022, rackD - 0.12), matAlumDark);
+        fin.position.set(0, y - 0.09, -0.02);
+        fin.receiveShadow = true;
+        tGroup.add(fin);
+
+        // Slot status LED dot on right pillar
+        const ledMat = new THREE.MeshStandardMaterial({
+          color: 0x334155, emissive: 0x000000, emissiveIntensity: 0.0, roughness: 0.2,
+        });
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.03), ledMat);
+        led.position.set(rackW / 2 - 0.04, y, rackD / 2 + 0.015);
+        tGroup.add(led);
+
+        const slotPos = new THREE.Vector3(0, y, 0.06);
+        const entry = createJewelCase(discData, tower, tIdx, dIdx, slotPos);
+        entry.ledMesh = led;
+        tGroup.add(entry.root);
+        entries.push(entry);
+      });
+
+      scene.add(tGroup);
+      towerObjects.push({ tower, group: tGroup, entries, worldX: tx, rackH });
+    });
+  }
+  buildTowers();
+
+  /* =========================================================
+     6. HD 3D B&O / MUJI TOP-LOADER CD PLAYER
+     ========================================================= */
+  const playerGroup = new THREE.Group();
+  playerGroup.position.set(2.45, 0, 0.55);
+  playerGroup.rotation.y = -0.18;
+  scene.add(playerGroup);
+
+  // Rounded-rectangle CNC brushed aluminum plinth (ExtrudeGeometry with real bevel!)
+  function createRoundedRectShape(w, h, r) {
+    const s = new THREE.Shape();
+    const x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y);
+    s.lineTo(x + w - r, y);
+    s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r);
+    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h);
+    s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r);
+    s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+  }
+
+  const PL_W = 3.15, PL_D = 2.75, PL_H = 0.56;
+  const bodyGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(PL_W, PL_D, 0.18), {
+    depth: PL_H, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.045, bevelSegments: 5,
+  });
+  bodyGeo.rotateX(Math.PI / 2);
+  const playerBody = new THREE.Mesh(bodyGeo, matAlumSilver);
+  playerBody.position.set(0, PL_H + 0.10, 0);
+  playerBody.castShadow = true;
+  playerBody.receiveShadow = true;
+  playerGroup.add(playerBody);
+
+  // Machined isolation feet
+  [[-1.25, -1.05], [1.25, -1.05], [-1.25, 1.05], [1.25, 1.05]].forEach(([fx, fz]) => {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.09, 24), matObsidian);
+    foot.position.set(fx, 0.045, fz);
+    foot.castShadow = true;
+    playerGroup.add(foot);
+  });
+
+  // Recessed Obsidian Circular Disc Well on top deck
+  const WELL_Y = PL_H + 0.146;
+  const WELL_Z = -0.18;
+  const wellBezel = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.90, 64), matAlumDark);
+  wellBezel.rotation.x = -Math.PI / 2;
+  wellBezel.position.set(0, WELL_Y + 0.004, WELL_Z);
+  playerGroup.add(wellBezel);
+
+  const wellFloor = new THREE.Mesh(new THREE.CylinderGeometry(0.77, 0.77, 0.04, 64), matObsidian);
+  wellFloor.position.set(0, WELL_Y - 0.014, WELL_Z);
+  wellFloor.receiveShadow = true;
+  playerGroup.add(wellFloor);
+
+  // Laser pickup sled rail + glowing ruby optical lens inside well
+  const laserRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.52), matAlumSilver);
+  laserRail.position.set(0, WELL_Y + 0.008, WELL_Z + 0.34);
+  playerGroup.add(laserRail);
+
+  const laserLensMat = new THREE.MeshStandardMaterial({
+    color: 0xFF3355, emissive: 0xFF1A40, emissiveIntensity: 0.15, roughness: 0.1,
+  });
+  const laserLens = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 16), laserLensMat);
+  laserLens.position.set(0, WELL_Y + 0.018, WELL_Z + 0.24);
+  playerGroup.add(laserLens);
+
+  // Rotating Brushed-Steel Magnetic Center Spindle (holds the active spinning CD!)
+  const spindleGroup = new THREE.Group();
+  spindleGroup.position.set(0, WELL_Y + 0.025, WELL_Z);
+  playerGroup.add(spindleGroup);
+
+  const spindleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.05, 32), matAlumDark);
+  spindleGroup.add(spindleBase);
+  const spindleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.075, 32), matAlumSilver);
+  spindleCap.position.y = 0.035;
+  spindleGroup.add(spindleCap);
+  const spindleDot = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.082, 16), matBrass);
+  spindleDot.position.y = 0.038;
+  spindleGroup.add(spindleDot);
+
+  // Hinged Smoked-Glass Circular Top-Loader Lid (B&O / Muji style!)
+  const lidHingePivot = new THREE.Group();
+  lidHingePivot.position.set(0, WELL_Y + 0.035, WELL_Z - 0.89);
+  playerGroup.add(lidHingePivot);
+
+  // Dual machined steel hinge knuckles
+  [-0.22, 0.22].forEach((hx) => {
+    const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.16, 20), matAlumSilver);
+    knuckle.rotation.z = Math.PI / 2;
+    knuckle.position.set(hx, 0, 0);
+    lidHingePivot.add(knuckle);
+  });
+
+  // Circular smoked glass dome disc + thin brushed chrome outer bezel + front finger tab
+  const glassDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.87, 0.89, 0.038, 64), matSmokedGlass);
+  glassDisc.position.set(0, 0.02, 0.89);
+  lidHingePivot.add(glassDisc);
+
+  const lidRim = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.024, 16, 64), matAlumSilver);
+  lidRim.rotation.x = Math.PI / 2;
+  lidRim.position.set(0, 0.022, 0.89);
+  lidHingePivot.add(lidRim);
+
+  const lidTab = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.07), matBrass);
+  lidTab.position.set(0, 0.022, 1.78);
+  lidHingePivot.add(lidTab);
+
+  // Dynamic Live OLED Front Display on the CD Player Fascia
+  const oledCanvas = document.createElement('canvas');
+  oledCanvas.width = 512; oledCanvas.height = 128;
+  const oledCtx = oledCanvas.getContext('2d');
+  const oledTex = new THREE.CanvasTexture(oledCanvas);
+  oledTex.encoding = THREE.sRGBEncoding;
+
+  const oledBezel = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.34, 0.04), matObsidian);
+  oledBezel.position.set(-0.46, 0.42, PL_D / 2 + 0.038);
+  playerGroup.add(oledBezel);
+
+  const oledScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.68, 0.27),
+    new THREE.MeshBasicMaterial({ map: oledTex })
+  );
+  oledScreen.position.set(-0.46, 0.42, PL_D / 2 + 0.062);
+  playerGroup.add(oledScreen);
+
+  // Tactile 3D Transport Buttons on the front right fascia (raycast-clickable with crisp engraved icons!)
+  function makeButtonIconTex(glyph, hexColor) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#181D27';
+    ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = hexColor;
+    ctx.font = '700 46px "Segoe UI Symbol", "Inter", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(glyph, 64, 66);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  const frontBtns = [
+    { id: 'prev', x: 0.64, glyph: '⏮', hex: '#CBD5E1', col: 0x94A3B8 },
+    { id: 'play', x: 0.88, glyph: '▶', hex: '#F5C469', col: 0xE5B84B },
+    { id: 'next', x: 1.12, glyph: '⏭', hex: '#CBD5E1', col: 0x94A3B8 },
+    { id: 'eject', x: 1.36, glyph: '⏏', hex: '#FCA5A5', col: 0xF87171 },
+  ];
+  frontBtns.forEach((b) => {
+    const btnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.088, 0.05, 24), matAlumDark);
+    btnMesh.rotation.x = Math.PI / 2;
+    btnMesh.position.set(b.x, 0.42, PL_D / 2 + 0.05);
+    btnMesh.userData = { kind: 'player_btn', action: b.id };
+    interactiveHits.push(btnMesh);
+    playerGroup.add(btnMesh);
+
+    const cap = new THREE.Mesh(
+      new THREE.CircleGeometry(0.072, 24),
+      new THREE.MeshBasicMaterial({ map: makeButtonIconTex(b.glyph, b.hex) })
+    );
+    cap.position.set(b.x, 0.42, PL_D / 2 + 0.078);
+    cap.userData = { kind: 'player_btn', action: b.id };
+    interactiveHits.push(cap);
+    playerGroup.add(cap);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.086, 0.01, 10, 24),
+      new THREE.MeshStandardMaterial({ color: b.col, emissive: b.col, emissiveIntensity: 0.7 })
+    );
+    ring.position.set(b.x, 0.42, PL_D / 2 + 0.072);
+    playerGroup.add(ring);
+  });
+
+  // Brass rotary jog dial on top right corner of player
+  const jogDial = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.10, 32), matBrass);
+  jogDial.position.set(1.16, WELL_Y + 0.045, 0.82);
+  jogDial.castShadow = true;
+  playerGroup.add(jogDial);
+
+  function updateOledDisplay(nowSec) {
+    const ctx = oledCtx;
+    ctx.fillStyle = '#05070C';
+    ctx.fillRect(0, 0, 512, 128);
+
+    const active = state.playingEntry;
+    const accent = active ? active.tower.accent : '#E5B84B';
+    const isPlaying = state.isPlaying && !!active;
+
+    // Top status bar
+    ctx.fillStyle = isPlaying ? '#34D399' : accent;
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    const statusTxt = state.isTransitioning
+      ? '⟳ LOADING DISC...'
+      : isPlaying
+        ? '▶ PLAYING'
+        : active
+          ? '❚❚ PAUSED'
+          : '● STANDBY';
+    ctx.fillText(statusTxt, 18, 32);
+
+    if (state.autoplayTower) {
+      ctx.fillStyle = '#34D399';
+      ctx.fillText('AUTO-TOWER', 354, 32);
+    }
+
+    // Track title
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '600 24px "Inter", sans-serif';
+    const trackLine = active
+      ? `${active.tower.code} · D${String(active.disc.discNumber).padStart(2, '0')} ${active.disc.title}`
+      : 'SELECTEER EEN CD UIT DE TOREN';
+    ctx.fillText(trackLine.slice(0, 34), 18, 72);
+
+    // Tabular timecode + mini animated spectrum bars
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    const curT = state.mediaCurrentTime || 0;
+    const durT = active ? (state.mediaDuration || active.disc.duration_s || 0) : 0;
+    ctx.fillText(`${fmt(curT)} / ${fmt(durT)}`, 18, 110);
+
+    // Mini Hi-Fi EQ bars
+    for (let i = 0; i < 14; i++) {
+      const h = isPlaying ? 8 + Math.abs(Math.sin(nowSec * 6.5 + i * 0.72)) * 28 : 4;
+      ctx.fillStyle = i > 10 ? '#F59E0B' : accent;
+      ctx.fillRect(310 + i * 13, 112 - h, 8, h);
+    }
+    oledTex.needsUpdate = true;
+  }
+
+  /* =========================================================
+     7. INTERACTION STATE & CHOREOGRAPHED 3D ANIMATIONS (GSAP)
+     ========================================================= */
+  const state = {
+    activeTowerIdx: 0,
+    inspectedEntry: null,
+    hoveredEntry: null,
+    playingEntry: null,
+    spinningDiscMesh: null,
+    spinVelocity: 0,
+    isPlaying: false,
+    isTransitioning: false,
+    autoplayTower: false,
+    preferMp4: true,
+    mediaCurrentTime: 0,
+    mediaDuration: 0,
+    camYaw: 0.0,
+    camPitch: 0.34,
+    camDist: 8.15,
+    camTarget: new THREE.Vector3(0.75, 1.12, 0.25),
+    targetCamYaw: 0.0,
+    targetCamPitch: 0.34,
+    targetCamDist: 8.15,
+    targetLookAt: new THREE.Vector3(0.75, 1.12, 0.25),
+  };
+
+  // DOM refs
+  const videoEl = document.getElementById('act-video');
+  const iframeEl = document.getElementById('act-iframe');
+  const theaterPanel = document.getElementById('theater-panel');
+  const discCard = document.getElementById('disc-card');
+  const transportDock = document.getElementById('transport-dock');
+
+  function setDiscCardVisible(show) {
+    discCard.classList.toggle('visible', Boolean(show));
+  }
+  function setTransportVisible(show) {
+    transportDock.classList.toggle('visible', Boolean(show));
+  }
+
+  function refreshDiscCard(entry) {
+    if (!entry) return;
+    document.getElementById('dc-code').textContent = `${entry.tower.code} · DISC ${String(entry.disc.discNumber).padStart(2, '0')}`;
+    document.getElementById('dc-code').style.color = entry.tower.accent;
+    document.getElementById('dc-dur').textContent = fmt(entry.disc.duration_s);
+    document.getElementById('dc-title').textContent = entry.disc.title;
+    document.getElementById('btn-load-disc').textContent =
+      entry.inPlayer ? (state.isPlaying ? '❚❚ Pauzeer deze CD' : '▶ Hervat deze CD') : '▶ Inladen & Afspelen';
+  }
+
+  function setSlotLed(entry, mode) {
+    if (!entry || !entry.ledMesh) return;
+    const mat = entry.ledMesh.material;
+    if (mode === 'playing') {
+      mat.color.set(entry.tower.accent);
+      mat.emissive.set(entry.tower.accent);
+      mat.emissiveIntensity = 1.6;
+    } else if (mode === 'hover' || mode === 'inspected') {
+      mat.color.set(0x93C5FD);
+      mat.emissive.set(0x60A5FA);
+      mat.emissiveIntensity = 0.9;
+    } else {
+      mat.color.set(0x334155);
+      mat.emissive.set(0x000000);
+      mat.emissiveIntensity = 0.0;
+    }
+  }
+
+  function returnInspectedCaseToSlot(entry, dur = 0.48) {
+    if (!entry) return Promise.resolve();
+    entry.isFlipped = false;
+    entry.isOpen = false;
+    setSlotLed(entry, entry.inPlayer ? 'playing' : 'idle');
+    if (state.inspectedEntry === entry) {
+      state.inspectedEntry = null;
+      setDiscCardVisible(false);
+    }
+    const d = REDUCED_MOTION ? 0.01 : dur;
+    return new Promise((resolve) => {
+      const tl = gsap.timeline({ onComplete: resolve });
+      tl.to(entry.lidPivot.rotation, { y: 0, duration: d * 0.65, ease: 'power2.inOut' }, 0);
+      tl.to(entry.root.position, { x: entry.slotPos.x, y: entry.slotPos.y, z: entry.slotPos.z, duration: d, ease: 'power3.out' }, 0.05);
+      tl.to(entry.root.rotation, { x: entry.slotRot.x, y: entry.slotRot.y, z: entry.slotRot.z, duration: d, ease: 'power3.out' }, 0.05);
+      tl.to(entry.root.scale, { x: 1, y: 1, z: 1, duration: d, ease: 'power3.out' }, 0.05);
+    });
+  }
+
+  function getHeroLocalPos(entry) {
+    // Float high in the air & close to the viewer at 20%-closer camera (100% clear of the desk even for bottom CD!)
+    const tObj = towerObjects[entry.towerIdx];
+    const worldTarget = new THREE.Vector3(state.targetLookAt.x + 0.08, 2.04, 3.85);
+    return tObj.group.worldToLocal(worldTarget.clone());
+  }
+
+  function inspectDisc(entry) {
+    if (!entry) return;
+    if (state.inspectedEntry && state.inspectedEntry !== entry) {
+      const prev = state.inspectedEntry;
+      state.inspectedEntry = null;
+      returnInspectedCaseToSlot(prev, 0.38);
+    }
+    state.inspectedEntry = entry;
+    state.activeTowerIdx = entry.towerIdx;
+    syncTowerPills();
+    refreshDiscCard(entry);
+    setDiscCardVisible(true);
+    setSlotLed(entry, entry.inPlayer ? 'playing' : 'inspected');
+
+    // Float jewel case high in front of the viewer — close, crisp, and completely above the desk!
+    const d = REDUCED_MOTION ? 0.01 : 0.62;
+    const heroLocal = getHeroLocalPos(entry);
+    gsap.killTweensOf(entry.root.position);
+    gsap.killTweensOf(entry.root.rotation);
+    gsap.killTweensOf(entry.root.scale);
+    gsap.to(entry.root.position, { x: heroLocal.x, y: heroLocal.y, z: heroLocal.z, duration: d, ease: 'back.out(1.2)' });
+    gsap.to(entry.root.rotation, { x: -0.22, y: entry.isFlipped ? Math.PI - 0.12 : -0.12, z: 0, duration: d, ease: 'power3.out' });
+    gsap.to(entry.root.scale, { x: 1.04, y: 1.04, z: 1.04, duration: d, ease: 'power3.out' });
+  }
+
+  function flipInspectedCase() {
+    const entry = state.inspectedEntry;
+    if (!entry) return;
+    if (entry.isOpen) {
+      entry.isOpen = false;
+      gsap.to(entry.lidPivot.rotation, { y: 0, duration: 0.28, ease: 'power2.inOut' });
+    }
+    entry.isFlipped = !entry.isFlipped;
+    const targetY = entry.isFlipped ? Math.PI - 0.14 : -0.14;
+    const heroLocal = getHeroLocalPos(entry);
+    const d = REDUCED_MOTION ? 0.01 : 0.70;
+    const tl = gsap.timeline();
+    tl.to(entry.root.position, { z: heroLocal.z + 0.32, y: heroLocal.y + 0.14, duration: d * 0.45, ease: 'power2.out' }, 0);
+    tl.to(entry.root.position, { z: heroLocal.z, y: heroLocal.y, duration: d * 0.55, ease: 'power2.inOut' }, d * 0.45);
+    tl.to(entry.root.rotation, { y: targetY, x: -0.22, duration: d, ease: 'back.out(1.18)' }, 0);
+  }
+
+  function toggleOpenInspectedCase() {
+    const entry = state.inspectedEntry;
+    if (!entry) return;
+    if (entry.isFlipped) {
+      entry.isFlipped = false;
+      gsap.to(entry.root.rotation, { y: -0.14, x: -0.22, duration: 0.4, ease: 'power2.out' });
+    }
+    entry.isOpen = !entry.isOpen;
+    const d = REDUCED_MOTION ? 0.01 : 0.56;
+    gsap.to(entry.lidPivot.rotation, {
+      y: entry.isOpen ? -1.96 : 0,
+      duration: d,
+      ease: entry.isOpen ? 'back.out(1.15)' : 'power3.inOut',
+    });
+  }
+
+  /* =========================================================
+     8. CHOREOGRAPHED PHYSICAL CD EJECT & LOAD INTO TOP-LOADER
+     ========================================================= */
+  async function ejectCurrentDisc() {
+    const cur = state.playingEntry;
+    if (!cur) return;
+    const wasTransitioning = state.isTransitioning;
+    state.isTransitioning = true;
+    stopMediaPlayback();
+    state.isPlaying = false;
+    document.getElementById('btn-play').textContent = '▶';
+    document.getElementById('th-live').classList.add('paused');
+
+    const d = REDUCED_MOTION ? 0.02 : 1.0;
+    try {
+      // 1. Stop spindle, open smoked-glass player lid, AND pull the empty jewel case out of the tower & swing its lid open!
+      const heroLocal = getHeroLocalPos(cur);
+      gsap.killTweensOf(cur.root.position);
+      gsap.killTweensOf(cur.root.rotation);
+      gsap.killTweensOf(cur.root.scale);
+      cur.isFlipped = false;
+      cur.isOpen = true;
+
+      await new Promise((res) => {
+        const tl = gsap.timeline({ onComplete: res });
+        tl.to(state, { spinVelocity: 0, duration: 0.35 * d, ease: 'power2.out' }, 0);
+        tl.to(lidHingePivot.rotation, { x: -1.08, duration: 0.45 * d, ease: 'back.out(1.1)' }, 0.06 * d);
+        // Pull jewel case cleanly out into the air and open its crystal cover to catch the CD
+        tl.to(cur.root.position, { x: heroLocal.x, y: heroLocal.y, z: heroLocal.z, duration: 0.52 * d, ease: 'back.out(1.15)' }, 0.04 * d);
+        tl.to(cur.root.rotation, { x: -0.22, y: -0.12, z: 0, duration: 0.52 * d, ease: 'power3.out' }, 0.04 * d);
+        tl.to(cur.root.scale, { x: 1.04, y: 1.04, z: 1.04, duration: 0.52 * d, ease: 'power3.out' }, 0.04 * d);
+        tl.to(cur.lidPivot.rotation, { y: -1.96, duration: 0.42 * d, ease: 'back.out(1.15)' }, 0.34 * d);
+      });
+
+      // 2. Lift iridescent CD off the magnetic spindle & fly it cleanly into the open jewel case tray!
+      if (state.spinningDiscMesh) {
+        const worldPos = new THREE.Vector3();
+        state.spinningDiscMesh.getWorldPosition(worldPos);
+        scene.attach(state.spinningDiscMesh);
+
+        const destWorld = new THREE.Vector3();
+        const destQuat = new THREE.Quaternion();
+        cur.discMesh.getWorldPosition(destWorld);
+        cur.discMesh.getWorldQuaternion(destQuat);
+        const destEuler = new THREE.Euler().setFromQuaternion(destQuat);
+
+        const midX = (worldPos.x + destWorld.x) * 0.5;
+        const peakY = Math.max(worldPos.y, destWorld.y) + 1.15;
+
+        await new Promise((res) => {
+          const tl = gsap.timeline({ onComplete: res });
+          tl.to(state.spinningDiscMesh.position, { y: worldPos.y + 0.72, duration: 0.28 * d, ease: 'power2.out' }, 0);
+          tl.to(state.spinningDiscMesh.position, { x: midX, y: peakY, z: Math.max(worldPos.z, destWorld.z) + 0.45, duration: 0.34 * d, ease: 'power2.inOut' }, 0.24 * d);
+          tl.to(state.spinningDiscMesh.position, { x: destWorld.x, y: destWorld.y, z: destWorld.z, duration: 0.36 * d, ease: 'power3.out' }, 0.54 * d);
+          tl.to(state.spinningDiscMesh.rotation, { x: destEuler.x, y: destEuler.y, z: destEuler.z, duration: 0.62 * d, ease: 'power2.inOut' }, 0.26 * d);
+        });
+        scene.remove(state.spinningDiscMesh);
+        state.spinningDiscMesh = null;
+      }
+
+      // 3. Click CD visibly back onto tray, close crystal case lid + glass player lid, then glide case back into its rack slot!
+      cur.discMesh.visible = true;
+      cur.inPlayer = false;
+      state.playingEntry = null;
+
+      await new Promise((res) => {
+        const tl = gsap.timeline({ onComplete: res });
+        tl.to(cur.lidPivot.rotation, { y: 0, duration: 0.38 * d, ease: 'power3.inOut' }, 0.05 * d);
+        tl.to(lidHingePivot.rotation, { x: 0, duration: 0.42 * d, ease: 'power2.inOut' }, 0.08 * d);
+      });
+
+      cur.isOpen = false;
+      await returnInspectedCaseToSlot(cur, 0.48);
+      setSlotLed(cur, 'idle');
+      setTransportVisible(false);
+    } finally {
+      state.isTransitioning = wasTransitioning;
+    }
+  }
+
+  async function loadAndPlayDisc(entry) {
+    if (!entry || state.isTransitioning) return;
+    if (entry.inPlayer) {
+      togglePlayPause();
+      return;
+    }
+    state.isTransitioning = true;
+    const d = REDUCED_MOTION ? 0.02 : 1.0;
+
+    try {
+      // Eject any currently spinning disc cleanly (tuck newly inspected case first so two cases never collide in mid-air!)
+      if (state.playingEntry && state.playingEntry !== entry) {
+        if (state.inspectedEntry === entry) {
+          await returnInspectedCaseToSlot(entry, 0.30);
+        }
+        await ejectCurrentDisc();
+      }
+
+      // Focus camera nicely on studio view showing tower + player
+      setCameraPreset('studio');
+
+      // 1. Pull selected jewel case out & swing its crystal lid open
+      if (state.inspectedEntry !== entry) {
+        inspectDisc(entry);
+        await new Promise((r) => setTimeout(r, REDUCED_MOTION ? 20 : 420));
+      }
+      if (entry.isFlipped) {
+        entry.isFlipped = false;
+        await new Promise((r) => gsap.to(entry.root.rotation, { y: -0.14, duration: 0.32 * d, ease: 'power2.out', onComplete: r }));
+      }
+
+      entry.isOpen = true;
+      await new Promise((res) => {
+        const tl = gsap.timeline({ onComplete: res });
+        tl.to(entry.lidPivot.rotation, { y: -1.96, duration: 0.42 * d, ease: 'back.out(1.15)' }, 0);
+        tl.to(lidHingePivot.rotation, { x: -1.08, duration: 0.46 * d, ease: 'back.out(1.12)' }, 0.08 * d);
+      });
+
+      // 2. Spawn floating HD iridescent CD at the exact world position of the case tray & fly it to the open spindle!
+      const startW = new THREE.Vector3();
+      const startQ = new THREE.Quaternion();
+      entry.discMesh.getWorldPosition(startW);
+      entry.discMesh.getWorldQuaternion(startQ);
+      entry.discMesh.visible = false;
+
+      const flyingDisc = createCdDisc(entry.disc, entry.tower);
+      flyingDisc.position.copy(startW);
+      flyingDisc.quaternion.copy(startQ);
+      scene.add(flyingDisc);
+
+      const spindleWorld = new THREE.Vector3();
+      spindleGroup.getWorldPosition(spindleWorld);
+      const midX = (startW.x + spindleWorld.x) * 0.5;
+      const peakY = Math.max(startW.y, spindleWorld.y) + 1.35;
+
+      await new Promise((res) => {
+        const tl = gsap.timeline({ onComplete: res });
+        // Arc out of case -> hover horizontally above open player well -> drop neatly onto magnetic spindle
+        tl.to(flyingDisc.position, { x: midX, y: peakY, z: Math.max(startW.z, spindleWorld.z) + 0.55, duration: 0.44 * d, ease: 'power2.out' }, 0);
+        tl.to(flyingDisc.rotation, { x: 0.14, y: Math.PI * 1.5, z: -0.22, duration: 0.44 * d, ease: 'power2.out' }, 0);
+
+        tl.to(flyingDisc.position, { x: spindleWorld.x, y: spindleWorld.y + 0.55, z: spindleWorld.z, duration: 0.34 * d, ease: 'power2.inOut' }, 0.42 * d);
+        tl.to(flyingDisc.rotation, { x: 0, y: Math.PI * 2, z: 0, duration: 0.34 * d, ease: 'power2.inOut' }, 0.42 * d);
+
+        tl.to(flyingDisc.position, { y: spindleWorld.y + 0.025, duration: 0.24 * d, ease: 'bounce.out' }, 0.74 * d);
+      });
+
+      // Seat disc physically onto the rotating spindle group!
+      spindleGroup.attach(flyingDisc);
+      flyingDisc.position.set(0, 0.028, 0);
+      flyingDisc.rotation.set(0, 0, 0);
+      state.spinningDiscMesh = flyingDisc;
+      state.playingEntry = entry;
+      entry.inPlayer = true;
+      setSlotLed(entry, 'playing');
+
+      // 3. Close smoked-glass top lid, close & slide empty jewel case back into tower, spin up RPM!
+      await new Promise((res) => {
+        const tl = gsap.timeline({ onComplete: res });
+        tl.to(lidHingePivot.rotation, { x: 0, duration: 0.48 * d, ease: 'power3.inOut' }, 0);
+        tl.to(state, { spinVelocity: 3.6, duration: 0.65 * d, ease: 'power2.in' }, 0.12 * d);
+      });
+      returnInspectedCaseToSlot(entry, 0.48);
+
+      // 4. Start 1080p video / interactive stage playback & show transport bar!
+      setTransportVisible(true);
+      startMediaForEntry(entry);
+    } finally {
+      state.isTransitioning = false;
+    }
+  }
+
+  /* =========================================================
+     9. MEDIA PLAYBACK ENGINE (1080p MP4 + INTERACTIVE FALLBACK)
+     ========================================================= */
+  function stopMediaPlayback() {
+    videoEl.pause();
+    videoEl.removeAttribute('src');
+    videoEl.load();
+    videoEl.classList.remove('show');
+    iframeEl.removeAttribute('srcdoc');
+    iframeEl.src = 'about:blank';
+    iframeEl.classList.remove('show');
+    document.getElementById('th-empty').style.display = 'flex';
+  }
+
+  function buildEmbeddedActHtml(disc) {
+    const emb = disc && disc.embeddedAct;
+    if (!emb || !SHELF.stageTemplate) return null;
+    const shared = SHELF.sharedAssets || {};
+    const resolvedAssets = {};
+    Object.keys(emb.assetRefs || {}).forEach((k) => {
+      const h = emb.assetRefs[k];
+      if (shared[h] !== undefined) resolvedAssets[k] = shared[h];
+    });
+    const fullPayload = Object.assign({}, emb.payload, { assets: resolvedAssets, autoplay: true });
+    const payloadJson = JSON.stringify(fullPayload).replace(/<\//g, '<\\/');
+    const gsapEl = document.getElementById('gsap-bundle-src');
+    const gsapSrc = gsapEl ? gsapEl.textContent : '';
+    return SHELF.stageTemplate
+      .replace('__GSAP_INLINE_BUNDLE__', () => gsapSrc)
+      .replace('__CHOREO_PAYLOAD__', () => payloadJson)
+      .replace('__SCENE_CODE__', () => emb.sceneCode || '');
+  }
+
+  function startMediaForEntry(entry) {
+    const hasMp4 = Boolean(entry.disc.videoSrc);
+    const hasEmbedded = Boolean(entry.disc.embeddedAct && SHELF.stageTemplate);
+    const hasStage = Boolean(entry.disc.playerSrc) || hasEmbedded;
+    const useMp4 = hasMp4 && (state.preferMp4 || !hasStage);
+
+    document.getElementById('th-title').textContent = `${entry.tower.code} · Disc ${String(entry.disc.discNumber).padStart(2, '0')} — ${entry.disc.title}`;
+    document.getElementById('tr-now').textContent = `${entry.tower.code} · Disc ${String(entry.disc.discNumber).padStart(2, '0')}: ${entry.disc.title}`;
+    document.getElementById('btn-mode-toggle').textContent = useMp4 ? '1080p MP4' : (hasEmbedded ? 'Offline HD' : 'Interactief');
+    document.getElementById('btn-mode-toggle').disabled = !(hasMp4 && hasStage);
+    document.getElementById('th-empty').style.display = 'none';
+
+    theaterPanel.classList.add('open');
+    document.getElementById('btn-theater').classList.add('active');
+
+    if (useMp4) {
+      iframeEl.classList.remove('show');
+      iframeEl.removeAttribute('srcdoc');
+      iframeEl.src = 'about:blank';
+      videoEl.src = entry.disc.videoSrc;
+      videoEl.classList.add('show');
+      videoEl.currentTime = 0;
+      const p = videoEl.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      state.isPlaying = true;
+      state.spinVelocity = 3.6;
+      document.getElementById('btn-play').textContent = '❚❚';
+      document.getElementById('th-live').classList.remove('paused');
+    } else if (hasEmbedded) {
+      videoEl.pause();
+      videoEl.classList.remove('show');
+      iframeEl.removeAttribute('src');
+      iframeEl.srcdoc = buildEmbeddedActHtml(entry.disc);
+      iframeEl.classList.add('show');
+      state.mediaCurrentTime = 0;
+      state.mediaDuration = entry.disc.duration_s || 0;
+      state.isPlaying = true;
+      state.spinVelocity = 3.4;
+      document.getElementById('btn-play').textContent = '❚❚';
+      document.getElementById('th-live').classList.remove('paused');
+    } else if (hasStage) {
+      videoEl.pause();
+      videoEl.classList.remove('show');
+      iframeEl.removeAttribute('srcdoc');
+      iframeEl.src = entry.disc.playerSrc;
+      iframeEl.classList.add('show');
+      state.mediaCurrentTime = 0;
+      state.mediaDuration = entry.disc.duration_s || 0;
+      state.isPlaying = true;
+      state.spinVelocity = 3.2;
+      document.getElementById('btn-play').textContent = '❚❚';
+      document.getElementById('th-live').classList.remove('paused');
+    }
+    refreshDiscCard(entry);
+  }
+
+  function handleCurrentActEnded() {
+    if (state.autoplayTower && state.playingEntry) {
+      const tObj = towerObjects[state.playingEntry.towerIdx];
+      const nextIdx = state.playingEntry.discIdx + 1;
+      if (tObj && nextIdx < tObj.entries.length) {
+        loadAndPlayDisc(tObj.entries[nextIdx]);
+        return;
+      }
+      state.autoplayTower = false;
+      syncAutoplayBtn();
+    }
+  }
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data || {};
+    if (d.type === 'ACT_PLAY') {
+      state.isPlaying = true;
+      gsap.to(state, { spinVelocity: 3.6, duration: 0.45 });
+      document.getElementById('btn-play').textContent = '❚❚';
+      document.getElementById('th-live').classList.remove('paused');
+      if (state.playingEntry) refreshDiscCard(state.playingEntry);
+    } else if (d.type === 'ACT_PAUSE') {
+      state.isPlaying = false;
+      gsap.to(state, { spinVelocity: 0, duration: 0.45 });
+      document.getElementById('btn-play').textContent = '▶';
+      document.getElementById('th-live').classList.add('paused');
+      if (state.playingEntry) refreshDiscCard(state.playingEntry);
+    } else if (d.type === 'ACT_TIME') {
+      state.mediaCurrentTime = d.time || 0;
+      state.mediaDuration = d.duration || (state.playingEntry ? state.playingEntry.disc.duration_s : 0);
+      const pct = state.mediaDuration > 0 ? (state.mediaCurrentTime / state.mediaDuration) * 100 : 0;
+      document.getElementById('tr-fill').style.width = `${Math.min(100, pct)}%`;
+      document.getElementById('tr-time').textContent = `${fmt(state.mediaCurrentTime)} / ${fmt(state.mediaDuration)}`;
+    } else if (d.type === 'ACT_ENDED') {
+      state.isPlaying = false;
+      gsap.to(state, { spinVelocity: 0, duration: 0.35 });
+      handleCurrentActEnded();
+    }
+  });
+
+  function togglePlayPause() {
+    if (!state.playingEntry) {
+      const target = state.inspectedEntry || (towerObjects[state.activeTowerIdx] && towerObjects[state.activeTowerIdx].entries[0]);
+      if (target) loadAndPlayDisc(target);
+      return;
+    }
+    if (videoEl.classList.contains('show')) {
+      if (videoEl.paused) {
+        videoEl.play();
+      } else {
+        videoEl.pause();
+      }
+    } else if (iframeEl.classList.contains('show') && iframeEl.contentWindow) {
+      iframeEl.contentWindow.postMessage({ type: 'CMD_TOGGLE' }, '*');
+    }
+  }
+
+  videoEl.addEventListener('play', () => {
+    state.isPlaying = true;
+    gsap.to(state, { spinVelocity: 3.6, duration: 0.45 });
+    document.getElementById('btn-play').textContent = '❚❚';
+    document.getElementById('th-live').classList.remove('paused');
+    refreshDiscCard(state.playingEntry);
+  });
+  videoEl.addEventListener('pause', () => {
+    state.isPlaying = false;
+    gsap.to(state, { spinVelocity: 0, duration: 0.45 });
+    document.getElementById('btn-play').textContent = '▶';
+    document.getElementById('th-live').classList.add('paused');
+    refreshDiscCard(state.playingEntry);
+  });
+  videoEl.addEventListener('timeupdate', () => {
+    state.mediaCurrentTime = videoEl.currentTime || 0;
+    state.mediaDuration = videoEl.duration || (state.playingEntry ? state.playingEntry.disc.duration_s : 0);
+    const pct = state.mediaDuration > 0 ? (state.mediaCurrentTime / state.mediaDuration) * 100 : 0;
+    document.getElementById('tr-fill').style.width = `${Math.min(100, pct)}%`;
+    document.getElementById('tr-time').textContent = `${fmt(state.mediaCurrentTime)} / ${fmt(state.mediaDuration)}`;
+  });
+  videoEl.addEventListener('ended', handleCurrentActEnded);
+
+  /* =========================================================
+     10. CAMERA PRESETS, ORBIT CONTROLS & RAYCASTING
+     ========================================================= */
+  const getStudioDist = () => (window.innerWidth < 780 ? 11.4 : 8.15);
+
+  function getPanBounds() {
+    // Right clamp: keep the CD player's right edge at least ~14% of screen width (~5 cm) inside right edge!
+    const dist = getStudioDist();
+    const dPlayer = Math.cos(0.34) * dist - 0.25;
+    const halfW = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * dPlayer * camera.aspect;
+    const playerRightEdge = playerGroup.position.x + PL_W * 0.5 + 0.12;
+    const maxX = Math.max(0.75, playerRightEdge - halfW * 0.72);
+    // Left clamp: scales automatically as more WPO towers are added further left!
+    const leftmostTower = towerObjects.length ? towerObjects[towerObjects.length - 1].worldX : -1.25;
+    const minX = towerObjects.length > 1 ? leftmostTower + 0.35 : Math.min(maxX - 0.9, leftmostTower + 0.55);
+    return { minX: Math.min(minX, maxX), maxX };
+  }
+
+  function clampPanX(x) {
+    const { minX, maxX } = getPanBounds();
+    return Math.max(minX, Math.min(maxX, x));
+  }
+
+  function focusTower(tIdx) {
+    if (tIdx < 0 || tIdx >= towerObjects.length) return;
+    state.activeTowerIdx = tIdx;
+    syncTowerPills();
+    const tObj = towerObjects[tIdx];
+    const desiredX = tIdx === 0 ? getPanBounds().maxX : clampPanX(tObj.worldX + 0.85);
+    state.targetLookAt.set(desiredX, 1.12, 0.25);
+    state.targetCamYaw = 0.0;
+    state.targetCamPitch = 0.34;
+    state.targetCamDist = getStudioDist();
+  }
+
+  function setCameraPreset(preset) {
+    const tObj = towerObjects[state.activeTowerIdx] || towerObjects[0];
+    document.getElementById('btn-cam-studio').classList.toggle('active', preset === 'studio');
+    document.getElementById('btn-cam-player').classList.toggle('active', preset === 'player');
+    if (preset === 'player') {
+      state.targetLookAt.set(playerGroup.position.x, 0.78, playerGroup.position.z);
+      state.targetCamYaw = -0.16;
+      state.targetCamPitch = 0.50;
+      state.targetCamDist = 4.35;
+    } else {
+      const desiredX = state.activeTowerIdx === 0 ? getPanBounds().maxX : clampPanX(tObj.worldX + 0.85);
+      state.targetLookAt.set(desiredX, 1.12, 0.25);
+      state.targetCamYaw = 0.0;
+      state.targetCamPitch = 0.34;
+      state.targetCamDist = getStudioDist();
+    }
+  }
+
+  // Click-and-drag on background pans horizontally left/right along the CD tower rail (never spins the room!).
+  // Click-and-drag on a held floating CD rotates ONLY that CD case in your hands!
+  let draggingCd = false, panningRail = false, dragMoved = false, prevX = 0, prevY = 0;
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  function raycastCanvas(clientX, clientY) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveHits, false);
+    return hits.length ? hits[0].object.userData : null;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    dragMoved = false; prevX = e.clientX; prevY = e.clientY;
+    const hit = raycastCanvas(e.clientX, e.clientY);
+    if (state.inspectedEntry && hit && hit.kind === 'disc' && hit.entry === state.inspectedEntry) {
+      draggingCd = true;
+      panningRail = false;
+    } else if (!hit || hit.kind !== 'player_btn') {
+      panningRail = true;
+      draggingCd = false;
+    }
+  });
+  window.addEventListener('pointerup', () => { draggingCd = false; panningRail = false; });
+  canvas.addEventListener('pointermove', (e) => {
+    if (draggingCd && state.inspectedEntry) {
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+      state.inspectedEntry.root.rotation.y += dx * 0.012;
+      state.inspectedEntry.root.rotation.x = Math.max(-0.85, Math.min(0.45, state.inspectedEntry.root.rotation.x + dy * 0.008));
+      prevX = e.clientX; prevY = e.clientY;
+      return;
+    }
+    if (panningRail) {
+      const dx = e.clientX - prevX;
+      if (Math.abs(dx) > 3) dragMoved = true;
+      state.targetLookAt.x = clampPanX(state.targetLookAt.x - dx * 0.0095);
+      // Keep studio camera level if panning horizontally
+      state.targetCamYaw = 0.0;
+      prevX = e.clientX; prevY = e.clientY;
+      return;
+    }
+
+    const hit = raycastCanvas(e.clientX, e.clientY);
+    if (hit && hit.kind === 'disc') {
+      const entry = hit.entry;
+      canvas.classList.toggle('grab-cd', entry === state.inspectedEntry);
+      canvas.classList.toggle('pointer', entry !== state.inspectedEntry);
+      if (state.hoveredEntry !== entry) {
+        if (state.hoveredEntry && state.hoveredEntry !== state.inspectedEntry) {
+          gsap.to(state.hoveredEntry.root.position, { z: state.hoveredEntry.slotPos.z, duration: 0.25, ease: 'power2.out' });
+          setSlotLed(state.hoveredEntry, state.hoveredEntry.inPlayer ? 'playing' : 'idle');
+        }
+        state.hoveredEntry = entry;
+        if (entry !== state.inspectedEntry) {
+          gsap.to(entry.root.position, { z: entry.slotPos.z + 0.52, duration: 0.28, ease: 'back.out(1.4)' });
+          setSlotLed(entry, entry.inPlayer ? 'playing' : 'hover');
+        }
+      }
+    } else if (hit && hit.kind === 'player_btn') {
+      canvas.classList.remove('grab-cd');
+      canvas.classList.add('pointer');
+    } else {
+      canvas.classList.remove('pointer', 'grab-cd');
+      if (state.hoveredEntry && state.hoveredEntry !== state.inspectedEntry) {
+        gsap.to(state.hoveredEntry.root.position, { z: state.hoveredEntry.slotPos.z, duration: 0.25, ease: 'power2.out' });
+        setSlotLed(state.hoveredEntry, state.hoveredEntry.inPlayer ? 'playing' : 'idle');
+      }
+      state.hoveredEntry = null;
+    }
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (dragMoved) return;
+    const hit = raycastCanvas(e.clientX, e.clientY);
+    if (!hit) {
+      // Clicking empty studio desk puts the held CD cleanly back into the tower & hides inspector!
+      if (state.inspectedEntry && !state.isTransitioning) {
+        returnInspectedCaseToSlot(state.inspectedEntry, 0.45);
+      }
+      return;
+    }
+    if (hit.kind === 'disc') {
+      if (state.inspectedEntry === hit.entry) {
+        flipInspectedCase();
+      } else {
+        inspectDisc(hit.entry);
+      }
+    } else if (hit.kind === 'player_btn') {
+      if (hit.action === 'play') togglePlayPause();
+      else if (hit.action === 'prev') stepDisc(-1);
+      else if (hit.action === 'next') stepDisc(1);
+      else if (hit.action === 'eject') ejectCurrentDisc();
+    }
+  });
+
+  canvas.addEventListener('dblclick', (e) => {
+    const hit = raycastCanvas(e.clientX, e.clientY);
+    if (hit && hit.kind === 'disc') loadAndPlayDisc(hit.entry);
+  });
+
+  /* =========================================================
+     11. UI CONTROLS & KEYBOARD SHORTCUTS
+     ========================================================= */
+  document.getElementById('course-title').textContent = SHELF.courseTitle || 'Chapter Explained';
+  document.getElementById('course-sub').textContent = SHELF.courseSubtitle || '';
+
+  const pillsHost = document.getElementById('tower-pills');
+  TOWERS.forEach((t, idx) => {
+    const b = document.createElement('button');
+    b.className = 'tower-pill';
+    b.style.setProperty('--pill-accent', t.accent);
+    b.innerHTML = `<span class="pill-dot" style="background:${t.accent}"></span><span>${t.code} (${t.discs.length} CD's)</span>`;
+    b.onclick = () => focusTower(idx);
+    pillsHost.appendChild(b);
+  });
+  function syncTowerPills() {
+    document.querySelectorAll('.tower-pill').forEach((el, i) => el.classList.toggle('active', i === state.activeTowerIdx));
+  }
+
+  function syncAutoplayBtn() {
+    const b = document.getElementById('btn-autoplay');
+    b.classList.toggle('autoplay-on', state.autoplayTower);
+    document.getElementById('autoplay-lbl').textContent = state.autoplayTower ? 'Autoplay Toren: AAN' : 'Autoplay Toren';
+  }
+
+  function stepDisc(delta) {
+    const tObj = towerObjects[state.activeTowerIdx];
+    if (!tObj || !tObj.entries.length) return;
+    const baseIdx = state.playingEntry && state.playingEntry.towerIdx === state.activeTowerIdx
+      ? state.playingEntry.discIdx
+      : (state.inspectedEntry && state.inspectedEntry.towerIdx === state.activeTowerIdx ? state.inspectedEntry.discIdx : 0);
+    const next = (baseIdx + delta + tObj.entries.length) % tObj.entries.length;
+    loadAndPlayDisc(tObj.entries[next]);
+  }
+
+  document.getElementById('btn-autoplay').onclick = () => {
+    state.autoplayTower = !state.autoplayTower;
+    syncAutoplayBtn();
+    if (state.autoplayTower && !state.playingEntry) {
+      const tObj = towerObjects[state.activeTowerIdx];
+      if (tObj && tObj.entries.length) loadAndPlayDisc(tObj.entries[0]);
+    }
+  };
+  document.getElementById('btn-load-disc').onclick = () => {
+    const target = state.inspectedEntry || (towerObjects[state.activeTowerIdx] && towerObjects[state.activeTowerIdx].entries[0]);
+    if (target) loadAndPlayDisc(target);
+  };
+  document.getElementById('btn-put-back').onclick = () => {
+    if (state.inspectedEntry && !state.isTransitioning) {
+      returnInspectedCaseToSlot(state.inspectedEntry, 0.45);
+    }
+  };
+  document.getElementById('btn-flip-case').onclick = flipInspectedCase;
+  document.getElementById('btn-open-case').onclick = toggleOpenInspectedCase;
+  document.getElementById('btn-play').onclick = togglePlayPause;
+  document.getElementById('btn-prev').onclick = () => stepDisc(-1);
+  document.getElementById('btn-next').onclick = () => stepDisc(1);
+  document.getElementById('btn-eject').onclick = ejectCurrentDisc;
+  document.getElementById('btn-cam-studio').onclick = () => setCameraPreset('studio');
+  document.getElementById('btn-cam-player').onclick = () => setCameraPreset('player');
+  document.getElementById('btn-theater').onclick = () => {
+    theaterPanel.classList.toggle('open');
+    document.getElementById('btn-theater').classList.toggle('active', theaterPanel.classList.contains('open'));
+  };
+  document.getElementById('btn-close-theater').onclick = () => {
+    theaterPanel.classList.remove('open', 'expanded');
+    document.getElementById('btn-theater').classList.remove('active');
+  };
+  document.getElementById('btn-expand').onclick = () => {
+    theaterPanel.classList.toggle('expanded');
+  };
+  document.getElementById('btn-mode-toggle').onclick = () => {
+    state.preferMp4 = !state.preferMp4;
+    if (state.playingEntry) startMediaForEntry(state.playingEntry);
+  };
+  document.getElementById('tr-rail').onclick = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    if (videoEl.classList.contains('show') && videoEl.duration) {
+      videoEl.currentTime = frac * videoEl.duration;
+    } else if (iframeEl.classList.contains('show') && iframeEl.contentWindow && state.mediaDuration > 0) {
+      iframeEl.contentWindow.postMessage({ type: 'CMD_SEEK', time: frac * state.mediaDuration }, '*');
+    }
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlayPause(); }
+    else if (e.key === 'f' || e.key === 'F') flipInspectedCase();
+    else if (e.key === 'o' || e.key === 'O') toggleOpenInspectedCase();
+    else if (e.key === 'e' || e.key === 'E') ejectCurrentDisc();
+    else if (e.key === 'ArrowRight') stepDisc(1);
+    else if (e.key === 'ArrowLeft') stepDisc(-1);
+    else if (e.key === 'Escape') {
+      theaterPanel.classList.remove('expanded');
+      if (state.inspectedEntry && !state.isTransitioning) returnInspectedCaseToSlot(state.inspectedEntry, 0.45);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  /* =========================================================
+     12. MAIN 60FPS ANIMATION LOOP & INITIAL HERO STATE
+     ========================================================= */
+  focusTower(0);
+  setCameraPreset('studio');
+  updateOledDisplay(0);
+
+  let lastTs = performance.now();
+  let lastOledTick = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const tSec = now * 0.001;
+
+    // Smoothly damp camera orbit & lookAt
+    const damp = REDUCED_MOTION ? 1.0 : Math.min(1, dt * 6.5);
+    state.camYaw += (state.targetCamYaw - state.camYaw) * damp;
+    state.camPitch += (state.targetCamPitch - state.camPitch) * damp;
+    state.camDist += (state.targetCamDist - state.camDist) * damp;
+    state.camTarget.lerp(state.targetLookAt, damp);
+
+    const cx = state.camTarget.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    const cy = state.camTarget.y + Math.sin(state.camPitch) * state.camDist;
+    const cz = state.camTarget.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
+    camera.position.set(cx, cy, cz);
+    camera.lookAt(state.camTarget);
+    rimLight.position.x = state.camTarget.x + 1.5;
+
+    // Spin the physical CD on the magnetic spindle + pulse ruby laser sled
+    if (state.spinVelocity > 0.01) {
+      spindleGroup.rotation.y -= state.spinVelocity * dt;
+      laserLensMat.emissiveIntensity = 1.15 + Math.sin(tSec * 9.0) * 0.45;
+      const frac = state.mediaDuration > 0 ? Math.min(1, state.mediaCurrentTime / state.mediaDuration) : 0.35;
+      laserLens.position.z = WELL_Z + 0.16 + frac * 0.42;
+    } else {
+      laserLensMat.emissiveIntensity = 0.12;
+    }
+
+    // Subtle floating breath on the inspected jewel case
+    if (state.inspectedEntry && !REDUCED_MOTION && !state.isTransitioning) {
+      const e = state.inspectedEntry;
+      if (e.root.position.z > 1.8) {
+        e.root.rotation.z = Math.sin(tSec * 1.4) * 0.018;
+      }
+    }
+
+    // Refresh dynamic OLED texture at ~15fps
+    if (now - lastOledTick > 66) {
+      updateOledDisplay(tSec);
+      lastOledTick = now;
+    }
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+
+  // Expose tiny verification API for automated QA screenshots
+  window.__CD_SHELF_API__ = {
+    inspectDisc: (tIdx, dIdx) => towerObjects[tIdx] && inspectDisc(towerObjects[tIdx].entries[dIdx]),
+    flipCase: flipInspectedCase,
+    openCase: toggleOpenInspectedCase,
+    loadDisc: (tIdx, dIdx) => towerObjects[tIdx] && loadAndPlayDisc(towerObjects[tIdx].entries[dIdx]),
+    setCamera: setCameraPreset,
+    getCounts: () => ({ towers: towerObjects.length, discs: allDiscEntries.length }),
+  };
+})();
+</script>
+</body>
+</html>
