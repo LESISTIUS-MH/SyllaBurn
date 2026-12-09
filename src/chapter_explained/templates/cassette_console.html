@@ -14,6 +14,16 @@
   /* =========================================================
      THEME TOKENS — APPLE SILVER (DEFAULT) + SPACE BLACK DARK
      ========================================================= */
+  /* Layout & geometry tokens (outside theme selector so @media overrides cleanly!) */
+  :root {
+    --r-outer: 34px;
+    --pad-shell: 14px;
+    --r-inner: 18px;
+    --r-squircle: 22px;
+    --ch-sq: clamp(134px, 13vw, 170px);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   :root,
   html[data-theme="light"] {
     --page-bg: #CFD4DE;
@@ -50,10 +60,6 @@
 
     --screen-bezel: #0B0E14;
     --screen-rim: rgba(255, 255, 255, 0.72);
-    --r-outer: 30px;
-    --pad-shell: 14px;
-    --r-inner: 16px;
-    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html[data-theme="dark"] {
@@ -140,30 +146,55 @@
     min-height: 0; height: 100%;
   }
 
-  /* Top row: WPO Chapter Badge + 3 circular micro-buttons */
+  /* Top row: Big 1:1 Squircle WPO Chapter Widget + circular micro-buttons */
   .chapter-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    align-items: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     flex-shrink: 0;
   }
 
-  .chapter-stage {
-    perspective: 1100px;
-    min-width: 0;
+  .chapter-window {
+    width: var(--ch-sq);
+    height: calc(var(--ch-sq) + 6px);
+    flex-shrink: 0;
     position: relative;
-    min-height: 76px;
+    z-index: 1;
+    isolation: isolate;
+    border-radius: var(--r-squircle);
+    overflow: hidden;
+    clip-path: inset(0 round var(--r-squircle));
+  }
+  .chapter-window::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0; height: var(--ch-sq);
+    border-radius: var(--r-squircle);
+    background: var(--well-bg);
+    box-shadow: var(--well-shadow);
+    opacity: 0;
+    transition: opacity 0.16s ease;
+    pointer-events: none;
+  }
+  .chapter-window.is-rotating::before {
+    opacity: 1;
+  }
+
+  .chapter-stage {
+    width: var(--ch-sq);
+    height: var(--ch-sq);
+    position: relative;
+    perspective: 900px;
+    perspective-origin: 50% 50%;
   }
 
   .prism-drum {
     width: 100%; height: 100%;
     position: relative;
     transform-style: preserve-3d;
-    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
   }
-  .prism-drum.instant { transition: none !important; }
 
   .prism-face {
     position: absolute; inset: 0;
@@ -176,61 +207,71 @@
     visibility: visible;
     pointer-events: auto;
   }
-  .is-rotating .prism-face.visible-during-spin {
-    visibility: visible;
-  }
 
   .chapter-badge {
-    width: 100%; height: 100%; min-height: 76px;
+    width: 100%;
+    height: 100%;
     background: var(--badge-bg);
     border: 1px solid var(--badge-border);
-    border-radius: var(--r-inner);
+    border-radius: var(--r-squircle);
     box-shadow: var(--badge-shadow);
-    padding: 10px 13px;
-    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 14px 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    text-align: center;
     overflow: hidden;
+  }
+  .chapter-window.is-rotating .chapter-badge {
+    border-radius: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset -1px 0 0 rgba(0, 0, 0, 0.26), inset 1px 0 0 rgba(255, 255, 255, 0.10);
   }
 
   .chapter-accent-bar {
-    position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px;
-    border-radius: 0 4px 4px 0;
+    width: 38px;
+    height: 4.5px;
+    border-radius: 999px;
     background: var(--ch-accent, #E5B84B);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ch-accent, #E5B84B) 55%, transparent);
+    flex-shrink: 0;
     transition: background 0.25s ease;
   }
 
   .ch-code {
-    font-family: 'Oswald', -apple-system, sans-serif;
-    font-size: clamp(24px, 2.5vw, 34px);
-    font-weight: 700; line-height: 1.0; letter-spacing: 0.03em;
+    font-family: 'Oswald', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+    font-size: clamp(26px, 2.3vw, 36px);
+    font-weight: 800; line-height: 1.02; letter-spacing: 0.01em;
     color: var(--ink);
-    padding-left: 7px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
   }
   .ch-meta {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10.5px; font-weight: 600; color: var(--ink-dim);
-    padding-left: 7px;
+    font-size: 10px; font-weight: 600; color: var(--ink-dim);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     font-variant-numeric: tabular-nums;
+    max-width: 100%;
   }
 
-  /* 3 Tactile Circular Shoulder Buttons (Prev Ch / Autoplay / Next Ch + Theme) */
+  /* Tactile Circular Shoulder Buttons (Prev Ch / Next Ch / Autoplay / Theme) */
   .shoulder-cluster {
+    flex: 1;
     display: grid;
-    grid-template-columns: repeat(2, 34px);
-    grid-template-rows: repeat(2, 34px);
-    gap: 6px;
+    grid-template-columns: repeat(2, 42px);
+    grid-template-rows: repeat(2, 42px);
+    gap: 9px;
+    justify-content: center;
     align-content: center;
+    position: relative;
+    z-index: 10;
   }
 
   .micro-btn {
     appearance: none;
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 42px; height: 42px; border-radius: 50%;
     background: var(--key-bg);
     border: 1px solid var(--key-border);
     box-shadow: var(--key-shadow);
     color: var(--ink);
-    font-size: 13px; font-weight: 700;
+    font-size: 14px; font-weight: 700;
     cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform 0.14s var(--ease-spring), box-shadow 0.14s ease, background 0.15s ease, color 0.15s ease;
@@ -249,22 +290,51 @@
     box-shadow: 0 2.5px 0 rgba(0, 0, 0, 0.28), 0 0 14px color-mix(in srgb, var(--ch-accent, #E5B84B) 55%, transparent), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
   }
 
-  /* Middle: Vertical Recessed Cassette Deck (N-sided 3D Prism!) */
-  .cassette-stage {
+  /* Middle: Vertical Recessed Cassette Deck (N-sided 3D Prism inside Machined Slot!) */
+  .cassette-window {
     flex: 1; min-height: 0;
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    background: var(--well-bg);
+    border-radius: var(--r-inner);
+    box-shadow: var(--well-shadow);
+    overflow: hidden;
+    clip-path: inset(0 round var(--r-inner));
+  }
+  .cassette-window::after {
+    content: "";
+    position: absolute; inset: 0;
+    border-radius: var(--r-inner);
+    pointer-events: none;
+    z-index: 6;
+    box-shadow: var(--well-shadow);
+    opacity: 1;
+    transition: box-shadow 0.22s ease;
+  }
+  .cassette-window.is-rotating::after {
+    box-shadow: inset 12px 0 18px -10px rgba(0, 0, 0, 0.42), inset -12px 0 18px -10px rgba(0, 0, 0, 0.42), var(--well-shadow);
+  }
+
+  .cassette-stage {
+    width: 100%; height: 100%;
     perspective: 1200px;
+    perspective-origin: 50% 50%;
     position: relative;
   }
 
   .cassette-bay {
     width: 100%; height: 100%;
     background: var(--well-bg);
-    border-radius: var(--r-inner);
-    box-shadow: var(--well-shadow);
+    border-radius: 0;
     padding: 8px;
     display: flex; flex-direction: column; gap: 7px;
     overflow-y: auto; overflow-x: hidden;
     scrollbar-width: thin;
+  }
+  .cassette-window.is-rotating .cassette-bay {
+    overflow: hidden;
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.28), inset 1px 0 0 rgba(255, 255, 255, 0.08);
   }
   .cassette-bay::-webkit-scrollbar { width: 4px; }
   .cassette-bay::-webkit-scrollbar-thumb { background: rgba(120, 130, 150, 0.35); border-radius: 99px; }
@@ -354,13 +424,7 @@
   }
   @keyframes spinReel { to { transform: rotate(360deg); } }
 
-  /* Subtle edge shading on adjacent faces while the N-prism is rotating */
-  .is-rotating .prism-face:not(.active-face) {
-    filter: brightness(0.88);
-  }
-  html[data-theme="dark"] .is-rotating .prism-face:not(.active-face) {
-    filter: brightness(0.75);
-  }
+  /* Subtle edge shading is driven per-face via cosine lighting during N-prism rotation */
 
   /* Bottom-left: Transport Keys (Prev / Play-Pause / Next) + Circular Speed Dial */
   .transport-row {
@@ -565,7 +629,7 @@
 
   /* Compact proportions on landscape phone (e.g. iPhone 844x390) */
   @media (max-height: 500px) and (orientation: landscape) {
-    :root { --r-outer: 22px; --pad-shell: 9px; --r-inner: 12px; }
+    :root { --r-outer: 24px; --pad-shell: 9px; --r-inner: 14px; --r-squircle: 16px; --ch-sq: 94px; }
     .console-wrap {
       padding:
         max(5px, env(safe-area-inset-top, 5px))
@@ -573,14 +637,14 @@
         max(5px, env(safe-area-inset-bottom, 5px))
         max(8px, env(safe-area-inset-left, 8px));
     }
-    .console-shell { grid-template-columns: clamp(192px, 27vw, 244px) minmax(0, 1fr); gap: 9px; }
+    .console-shell { grid-template-columns: clamp(202px, 27vw, 248px) minmax(0, 1fr); gap: 9px; }
     .left-deck { gap: 7px; }
-    .chapter-stage { min-height: 54px; }
-    .chapter-badge { min-height: 54px; padding: 6px 10px; }
-    .ch-code { font-size: 21px; }
-    .ch-meta { font-size: 9.5px; }
-    .shoulder-cluster { grid-template-columns: repeat(2, 27px); grid-template-rows: repeat(2, 27px); gap: 4px; }
-    .micro-btn { width: 27px; height: 27px; font-size: 11px; }
+    .chapter-badge { padding: 8px 6px; gap: 3px; }
+    .chapter-accent-bar { width: 26px; height: 3.5px; }
+    .ch-code { font-size: 25px; }
+    .ch-meta { font-size: 8.5px; }
+    .shoulder-cluster { grid-template-columns: repeat(2, 32px); grid-template-rows: repeat(2, 32px); gap: 6px; }
+    .micro-btn { width: 32px; height: 32px; font-size: 11px; }
     .cassette-bay { padding: 6px; gap: 5px; }
     .cassette { padding: 6px 8px 6px 11px; border-radius: 8px; }
     .cas-title { font-size: 11px; -webkit-line-clamp: 1; }
@@ -636,8 +700,10 @@
     <aside class="left-deck">
       <!-- TOP-LEFT: N-SIDED 3D PRISM CHAPTER WIDGET + SHOULDER MICRO-BUTTONS -->
       <div class="chapter-row">
-        <div class="chapter-stage" id="chapter-stage">
-          <div class="prism-drum" id="chapter-drum"></div>
+        <div class="chapter-window" id="chapter-window">
+          <div class="chapter-stage" id="chapter-stage">
+            <div class="prism-drum" id="chapter-drum"></div>
+          </div>
         </div>
         <div class="shoulder-cluster">
           <button class="micro-btn" id="btn-prev-ch" title="Vorige hoofdstuk" aria-label="Previous chapter">◀</button>
@@ -648,8 +714,10 @@
       </div>
 
       <!-- MIDDLE-LEFT: N-SIDED 3D PRISM CASSETTE DECK -->
-      <div class="cassette-stage" id="cassette-stage">
-        <div class="prism-drum" id="cassette-drum" role="listbox" aria-label="Subchapter cassettes"></div>
+      <div class="cassette-window" id="cassette-window">
+        <div class="cassette-stage" id="cassette-stage">
+          <div class="prism-drum" id="cassette-drum" role="listbox" aria-label="Subchapter cassettes"></div>
+        </div>
       </div>
 
       <!-- BOTTOM-LEFT: TRANSPORT KEYS + CIRCULAR SPEED DIAL -->
@@ -743,8 +811,10 @@ __GSAP_JS_BUNDLE__
     theme: localStorage.getItem('syllaburn_theme') || 'light',
   };
 
+  const chapterWindow = document.getElementById('chapter-window');
   const chapterStage = document.getElementById('chapter-stage');
   const chapterDrum = document.getElementById('chapter-drum');
+  const cassetteWindow = document.getElementById('cassette-window');
   const cassetteStage = document.getElementById('cassette-stage');
   const cassetteDrum = document.getElementById('cassette-drum');
   const videoEl = document.getElementById('act-video');
@@ -762,11 +832,35 @@ __GSAP_JS_BUNDLE__
   const ANGLE_STEP = N_CH > 1 ? (360 / N_CH) : 0; // 2->180° flip, 3->120° triangle, 4->90° cube, 5->72° pentagon, 6->60° hexagon...
   const chFaces = [];
   const bayFaces = [];
+  const prismAnim = { rotY: 0, fromY: 0, toY: 0, startTs: 0, dur: 540, rafId: 0, spinning: false };
 
-  function calcApothem(widthPx) {
+  function prismMetrics(widthPx) {
+    const w = Math.max(80, widthPx || 200);
+    if (N_CH <= 1) return { w, r: 0, R: 0, halfRad: 0 };
+    if (N_CH === 2) return { w, r: 2, R: w / 2, halfRad: Math.PI / 2 };
+    const halfRad = Math.PI / N_CH;
+    const r = (w / 2) / Math.tan(halfRad);
+    const R = (w / 2) / Math.sin(halfRad);
+    return { w, r, R, halfRad };
+  }
+
+  function normalizeDeg(d) {
+    let a = ((d % 360) + 540) % 360 - 180;
+    return a;
+  }
+
+  // Exact analytical Z recess so the N-prism corner NEVER protrudes forward past the bezel aperture
+  function calcRecess(m, rotY) {
     if (N_CH <= 1) return 0;
-    if (N_CH === 2) return 3; // crisp 2-sided mechanical flip card
-    return Math.round((widthPx / 2) / Math.tan(Math.PI / N_CH));
+    const step = ANGLE_STEP;
+    const mod = (((-rotY) % step) + step) % step;
+    const distDeg = Math.min(mod, step - mod); // 0 at rest, step/2 at peak corner
+    const distRad = distDeg * Math.PI / 180;
+    const norm = Math.min(1, distRad / Math.max(0.0001, m.halfRad));
+    const bulge = N_CH === 2
+      ? (m.R * Math.sin(distRad))
+      : Math.max(0, m.R * Math.cos(m.halfRad - distRad) - m.r);
+    return bulge + 12 * Math.sin(norm * Math.PI * 0.5);
   }
 
   function applyTheme(t) {
@@ -832,52 +926,141 @@ __GSAP_JS_BUNDLE__
       document.getElementById('idle-title').textContent = SHELF.courseTitle || TOWERS[0].title;
     }
     layoutPrisms(true);
-    syncActivePrismFaces();
+    fitChapterCodes();
+  }
+
+  // Guarantee WPO code & subtitle NEVER truncate to "..." regardless of font fallback or viewport size
+  function fitChapterCodes() {
+    const maxW = Math.max(48, (chapterStage.clientWidth || 140) - 20);
+    chFaces.forEach((f) => {
+      const codeEl = f.querySelector('.ch-code');
+      if (codeEl) {
+        codeEl.style.fontSize = '';
+        let sz = parseFloat(getComputedStyle(codeEl).fontSize) || 32;
+        while (codeEl.scrollWidth > maxW && sz > 14) {
+          sz -= 1;
+          codeEl.style.fontSize = `${sz}px`;
+        }
+      }
+      const metaEl = f.querySelector('.ch-meta');
+      if (metaEl) {
+        metaEl.style.fontSize = '';
+        let msz = parseFloat(getComputedStyle(metaEl).fontSize) || 10;
+        while (metaEl.scrollWidth > maxW && msz > 7) {
+          msz -= 0.5;
+          metaEl.style.fontSize = `${msz}px`;
+        }
+      }
+    });
+  }
+
+  function renderPrismFrame(rotY, isSpinning) {
+    const chM = prismMetrics(chapterStage.clientWidth || 180);
+    const bayM = prismMetrics(cassetteStage.clientWidth || 260);
+    // Match perspective-to-width ratio on BOTH drums so top badge & bottom cassette deck share identical 3D optics
+    chapterStage.style.perspective = `${Math.round(chM.w * 4.6)}px`;
+    cassetteStage.style.perspective = `${Math.round(bayM.w * 4.6)}px`;
+
+    chapterWindow.classList.toggle('is-rotating', isSpinning);
+    cassetteWindow.classList.toggle('is-rotating', isSpinning);
+
+    if (!isSpinning) {
+      // At rest: remove all 3D transforms so the settled face is razor-sharp native 2D with zero prism artifacts!
+      chapterDrum.style.transform = 'none';
+      cassetteDrum.style.transform = 'none';
+      chFaces.forEach((f, i) => {
+        const active = i === state.chapterIdx;
+        f.classList.toggle('active-face', active);
+        f.style.visibility = active ? 'visible' : 'hidden';
+        f.style.transform = 'none';
+        f.style.filter = 'none';
+      });
+      bayFaces.forEach((f, i) => {
+        const active = i === state.chapterIdx;
+        f.classList.toggle('active-face', active);
+        f.style.visibility = active ? 'visible' : 'hidden';
+        f.style.transform = 'none';
+        f.style.filter = 'none';
+      });
+      return;
+    }
+
+    const chRecess = calcRecess(chM, rotY);
+    const bayRecess = calcRecess(bayM, rotY);
+    chapterDrum.style.transform = `translateZ(${-(chM.r + chRecess).toFixed(2)}px) rotateY(${rotY.toFixed(3)}deg)`;
+    cassetteDrum.style.transform = `translateZ(${-(bayM.r + bayRecess).toFixed(2)}px) rotateY(${rotY.toFixed(3)}deg)`;
+
+    const darkMin = state.theme === 'dark' ? 0.45 : 0.62;
+    const range = 1 - darkMin;
+
+    for (let i = 0; i < N_CH; i++) {
+      const faceAngle = i * ANGLE_STEP;
+      const relDeg = normalizeDeg(faceAngle + rotY);
+      const vis = Math.abs(relDeg) < 88;
+      const shade = vis ? (darkMin + range * Math.max(0, Math.cos(relDeg * Math.PI / 180))) : darkMin;
+
+      const cf = chFaces[i];
+      if (cf) {
+        cf.classList.toggle('active-face', i === state.chapterIdx);
+        cf.style.visibility = vis ? 'visible' : 'hidden';
+        cf.style.transform = `rotateY(${faceAngle}deg) translateZ(${chM.r.toFixed(2)}px)`;
+        cf.style.filter = vis ? `brightness(${shade.toFixed(3)})` : 'none';
+      }
+      const bf = bayFaces[i];
+      if (bf) {
+        bf.classList.toggle('active-face', i === state.chapterIdx);
+        bf.style.visibility = vis ? 'visible' : 'hidden';
+        bf.style.transform = `rotateY(${faceAngle}deg) translateZ(${bayM.r.toFixed(2)}px)`;
+        bf.style.filter = vis ? `brightness(${shade.toFixed(3)})` : 'none';
+      }
+    }
+  }
+
+  // Smooth mechanical detent curve (crisp start, clear 3D prism turn in middle, cushioned lock-in)
+  function easeMechanical(t) {
+    return t < 0.5
+      ? 4 * t * t * t
+      : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
   function layoutPrisms(instant = false) {
-    const chR = calcApothem(chapterStage.clientWidth || 180);
-    const bayR = calcApothem(cassetteStage.clientWidth || 260);
-    chFaces.forEach((f, idx) => {
-      f.style.transform = `rotateY(${idx * ANGLE_STEP}deg) translateZ(${chR}px)`;
-    });
-    bayFaces.forEach((f, idx) => {
-      f.style.transform = `rotateY(${idx * ANGLE_STEP}deg) translateZ(${bayR}px)`;
-    });
-    positionDrums(instant);
-  }
-
-  function positionDrums(instant = false) {
-    const chR = calcApothem(chapterStage.clientWidth || 180);
-    const bayR = calcApothem(cassetteStage.clientWidth || 260);
-    const rotY = -(state.rotStep * ANGLE_STEP);
-    if (instant) {
-      chapterDrum.classList.add('instant');
-      cassetteDrum.classList.add('instant');
-    } else {
-      chapterDrum.classList.remove('instant');
-      cassetteDrum.classList.remove('instant');
-    }
-    chapterDrum.style.transform = `translateZ(${-chR}px) rotateY(${rotY}deg)`;
-    cassetteDrum.style.transform = `translateZ(${-bayR}px) rotateY(${rotY}deg)`;
-    if (instant) {
-      void chapterDrum.offsetWidth; // flush layout
-      chapterDrum.classList.remove('instant');
-      cassetteDrum.classList.remove('instant');
-    }
-  }
-
-  function syncActivePrismFaces(extraVisibleIdx = -1) {
     const ch = TOWERS[state.chapterIdx];
     if (ch) setAccent(ch.accent);
-    chFaces.forEach((f, i) => {
-      f.classList.toggle('active-face', i === state.chapterIdx);
-      f.classList.toggle('visible-during-spin', i === state.chapterIdx || i === extraVisibleIdx);
-    });
-    bayFaces.forEach((f, i) => {
-      f.classList.toggle('active-face', i === state.chapterIdx);
-      f.classList.toggle('visible-during-spin', i === state.chapterIdx || i === extraVisibleIdx);
-    });
+    const targetRotY = -(state.rotStep * ANGLE_STEP);
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (instant || reduced || N_CH <= 1) {
+      if (prismAnim.rafId) cancelAnimationFrame(prismAnim.rafId);
+      prismAnim.rafId = 0;
+      prismAnim.rotY = targetRotY;
+      prismAnim.toY = targetRotY;
+      prismAnim.spinning = false;
+      renderPrismFrame(targetRotY, false);
+      return;
+    }
+
+    if (prismAnim.rafId) cancelAnimationFrame(prismAnim.rafId);
+    prismAnim.fromY = prismAnim.rotY;
+    prismAnim.toY = targetRotY;
+    prismAnim.startTs = performance.now();
+    prismAnim.dur = N_CH === 2 ? 560 : 520;
+    prismAnim.spinning = true;
+    renderPrismFrame(prismAnim.rotY, true);
+
+    const stepFrame = (now) => {
+      const raw = Math.min(1, (now - prismAnim.startTs) / prismAnim.dur);
+      const eased = easeMechanical(raw);
+      prismAnim.rotY = prismAnim.fromY + (prismAnim.toY - prismAnim.fromY) * eased;
+      if (raw < 1) {
+        renderPrismFrame(prismAnim.rotY, true);
+        prismAnim.rafId = requestAnimationFrame(stepFrame);
+      } else {
+        prismAnim.rotY = prismAnim.toY;
+        prismAnim.rafId = 0;
+        prismAnim.spinning = false;
+        renderPrismFrame(prismAnim.toY, false);
+      }
+    };
+    prismAnim.rafId = requestAnimationFrame(stepFrame);
   }
 
   function syncSeatedClasses() {
@@ -892,8 +1075,7 @@ __GSAP_JS_BUNDLE__
   }
 
   // Synchronized Dual N-Prism 3D Rotation (2=card, 3=triangle, 4=cube, 5=pentagon, 6=hexagon...)
-  // At rest, non-active faces hide cleanly so only the crisp flush front face is seen!
-  let spinTimer = null;
+  // Pulls smoothly back by exact N-gon circumradius during rotation so corners NEVER clip or overlap buttons!
   function switchChapter(delta) {
     if (N_CH <= 1) return;
     const prevIdx = state.chapterIdx;
@@ -903,22 +1085,10 @@ __GSAP_JS_BUNDLE__
     playClick('flip');
     state.chapterIdx = nextIdx;
     state.rotStep += delta;
-
-    // Reveal outgoing + incoming + neighboring prism faces during the physical rotation
-    chapterStage.classList.add('is-rotating');
-    cassetteStage.classList.add('is-rotating');
-    syncActivePrismFaces(prevIdx);
-    positionDrums(false);
-
-    if (spinTimer) clearTimeout(spinTimer);
-    spinTimer = setTimeout(() => {
-      chapterStage.classList.remove('is-rotating');
-      cassetteStage.classList.remove('is-rotating');
-      syncActivePrismFaces(-1);
-    }, 540);
+    layoutPrisms(false);
   }
 
-  window.addEventListener('resize', () => layoutPrisms(true));
+  window.addEventListener('resize', () => { layoutPrisms(true); fitChapterCodes(); });
 
   function buildEmbeddedActHtml(disc) {
     const emb = disc && disc.embeddedAct;
@@ -963,8 +1133,7 @@ __GSAP_JS_BUNDLE__
       const shortest = diff <= N_CH / 2 ? diff : diff - N_CH;
       state.chapterIdx = cIdx;
       state.rotStep += shortest;
-      syncActivePrismFaces(-1);
-      positionDrums(false);
+      layoutPrisms(false);
     }
     state.playingChapterIdx = cIdx;
     state.playingDiscIdx = dIdx;
