@@ -30,6 +30,7 @@ from .gsap_vendor import ensure_gsap_bundle
 from .renderer import FFMPEG
 from .three_vendor import ensure_three_bundle
 
+CONSOLE_TEMPLATE = Path(__file__).resolve().parent / "templates" / "cassette_console.html"
 SHELF_TEMPLATE = Path(__file__).resolve().parent / "templates" / "cd_shelf.html"
 CHOREO_TEMPLATE = Path(__file__).resolve().parent / "templates" / "choreo_stage.html"
 PWA_ICON_SRC = Path(__file__).resolve().parent / "templates" / "syllaburn-icon.png"
@@ -161,6 +162,7 @@ def build_cd_shelf(
     single_file: bool = False,
     pwa: bool = False,
     audio_bitrate: str = "56k",
+    style: str = "console",
 ) -> dict[str, Any]:
     """Compile one or more rendered episode directories into a standalone HD 3D CD-Tower Shelf.
 
@@ -280,7 +282,9 @@ def build_cd_shelf(
         "stageTemplate": stage_tpl,
     }
 
-    tpl = SHELF_TEMPLATE.read_text(encoding="utf-8")
+    use_3d = (style or "console").lower() == "3d"
+    tpl_path = SHELF_TEMPLATE if use_3d else CONSOLE_TEMPLATE
+    tpl = tpl_path.read_text(encoding="utf-8")
     if single_file:
         tpl = re.sub(
             r"@import\s+url\(['\"]https://fonts\.googleapis\.com/[^'\"]+['\"]\);\s*",
@@ -294,7 +298,7 @@ def build_cd_shelf(
         if pwa
         else ""
     )
-    three_js = ensure_three_bundle() if inline_vendors else ""
+    three_js = (ensure_three_bundle() if (inline_vendors and use_3d) else "")
     gsap_js = ensure_gsap_bundle() if inline_vendors else ""
 
     html = (

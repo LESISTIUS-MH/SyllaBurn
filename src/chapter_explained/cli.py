@@ -224,6 +224,7 @@ def cmd_build_shelf(args: argparse.Namespace) -> int:
         single_file=bool(getattr(args, "single_file", False)) or is_pwa,
         pwa=is_pwa,
         audio_bitrate=getattr(args, "bitrate", "56k"),
+        style=getattr(args, "style", "console"),
     )
     if res.get("pwa"):
         print(f"Offline Mobile PWA built ({res['size_mb']} MB): {res['pwa_dir']}")
@@ -346,6 +347,7 @@ def main(argv: list[str] | None = None) -> int:
     p_sh.add_argument("--subtitle", help="Custom subtitle")
     p_sh.add_argument("--single-file", action="store_true", help="Embed ALL acts, audio & assets into 1 portable offline HTML file")
     p_sh.add_argument("--pwa", action="store_true", help="Build a 4-file Offline Mobile PWA folder (index.html + sw.js + manifest + icon) for iPhone Safari & Android")
+    p_sh.add_argument("--style", choices=["console", "3d"], default="console", help="Shelf UI style: 'console' (Apple x Nintendo tactile cassettes, default) or '3d' (WebGL CD towers)")
     p_sh.add_argument("--bitrate", default="56k", help="Mono MP3 bitrate in --single-file / --pwa mode (default: 56k)")
     p_sh.set_defaults(func=cmd_build_shelf)
 

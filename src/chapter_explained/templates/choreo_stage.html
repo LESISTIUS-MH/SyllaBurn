@@ -684,6 +684,12 @@ if (PARAMS.has('t')) {
     else if (d.type === 'CMD_SEEK' && typeof d.time === 'number') {
       audio.currentTime = Math.max(0, Math.min(TOTAL_DUR, d.time));
       window.anim.seek(audio.currentTime);
+    } else if (d.type === 'CMD_RATE' && typeof d.rate === 'number') {
+      const r = Math.max(0.25, Math.min(3.0, d.rate));
+      audio.playbackRate = r;
+      try { audio.preservesPitch = true; } catch (_) {}
+    } else if (d.type === 'CMD_CC') {
+      document.getElementById('btn-cc').click();
     }
   });
 
