@@ -14,10 +14,14 @@ episode output dirs) and generates a standalone, file://-safe HD 3D WebGL CD she
 from __future__ import annotations
 
 import base64
+import functools
 import hashlib
+import http.server
 import json
 import os
 import re
+import shutil
+import socket
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -28,6 +32,7 @@ from .three_vendor import ensure_three_bundle
 
 SHELF_TEMPLATE = Path(__file__).resolve().parent / "templates" / "cd_shelf.html"
 CHOREO_TEMPLATE = Path(__file__).resolve().parent / "templates" / "choreo_stage.html"
+PWA_ICON_SRC = Path(__file__).resolve().parent / "templates" / "syllaburn-icon.png"
 
 # Curated architectural palette for successive WPO / chapter towers (distinct, desaturated editorial accents)
 TOWER_ACCENTS = [
@@ -154,13 +159,20 @@ def build_cd_shelf(
     course_subtitle: str | None = None,
     inline_vendors: bool = True,
     single_file: bool = False,
+    pwa: bool = False,
     audio_bitrate: str = "56k",
 ) -> dict[str, Any]:
     """Compile one or more rendered episode directories into a standalone HD 3D CD-Tower Shelf.
 
     When `single_file=True`, embeds all acts' deduplicated assets, choreography JS, compact mono MP3
-    audio, and shared stage template inside ONE portable `.html` file that runs 100% offline on phones.
+    audio, and shared stage template inside ONE portable `.html` file.
+    When `pwa=True`, implies `single_file=True` and writes a ready-to-host 4-file Offline PWA folder
+    (`index.html`, `sw.js`, `manifest.webmanifest`, `icon.png`) for zero-app offline iPhone Safari
+    and Android Chrome "Add to Home Screen" installation.
     """
+    if pwa:
+        single_file = True
+
     ep_dirs: list[Path] = []
     for src in source_dirs:
         p = Path(src)
@@ -177,11 +189,18 @@ def build_cd_shelf(
     if not unique_dirs:
         raise RuntimeError(
             f"No rendered episodes (episode_player.html) found in {[str(s) for s in source_dirs]}. "
-            "Render at least one chapter with `chapter-explained render-episode <episode.json>` first."
+            "Render at least one chapter with `syllaburn render-episode <episode.json>` first."
         )
 
-    out_html = Path(out_html)
-    out_html.parent.mkdir(parents=True, exist_ok=True)
+    out_path = Path(out_html)
+    if pwa:
+        pwa_dir = out_path.parent if out_path.suffix.lower() == ".html" else out_path
+        pwa_dir.mkdir(parents=True, exist_ok=True)
+        out_html = pwa_dir / "index.html"
+    else:
+        pwa_dir = None
+        out_html = out_path
+        out_html.parent.mkdir(parents=True, exist_ok=True)
     out_base = out_html.parent
 
     towers: list[dict[str, Any]] = []
@@ -250,10 +269,12 @@ def build_cd_shelf(
             CHOREO_TEMPLATE.read_text(encoding="utf-8"),
         )
 
+    resolved_title = course_title or detected_course or "SyllaBurn — Course Library"
     payload = {
-        "courseTitle": course_title or detected_course or "Chapter Explained — Cursusbibliotheek",
-        "courseSubtitle": course_subtitle or f"{len(towers)} hoofdstuk-toren{'s' if len(towers) != 1 else ''} · {sum(len(t['discs']) for t in towers)} HD 3D CD's",
+        "courseTitle": resolved_title,
+        "courseSubtitle": course_subtitle or f"{len(towers)} chapter tower{'s' if len(towers) != 1 else ''} · {sum(len(t['discs']) for t in towers)} 3D CDs",
         "singleFile": single_file,
+        "pwa": pwa,
         "towers": towers,
         "sharedAssets": shared_assets if single_file else {},
         "stageTemplate": stage_tpl,
@@ -266,21 +287,142 @@ def build_cd_shelf(
             "",
             tpl,
         )
+    pwa_head = (
+        '<link rel="manifest" href="./manifest.webmanifest" />\n'
+        '<link rel="apple-touch-icon" href="./icon.png" />\n'
+        f'<meta name="apple-mobile-web-app-title" content="{resolved_title[:28]}" />'
+        if pwa
+        else ""
+    )
     three_js = ensure_three_bundle() if inline_vendors else ""
     gsap_js = ensure_gsap_bundle() if inline_vendors else ""
 
     html = (
-        tpl.replace("__THREE_JS_BUNDLE__", three_js.replace("</script", "<\\/script"))
+        tpl.replace("<!-- __PWA_HEAD__ -->", pwa_head)
+        .replace("__THREE_JS_BUNDLE__", three_js.replace("</script", "<\\/script"))
         .replace("__GSAP_JS_BUNDLE__", gsap_js.replace("</script", "<\\/script"))
         .replace("__SHELF_PAYLOAD__", json.dumps(payload, ensure_ascii=False).replace("</", "<\\/"))
     )
     out_html.write_text(html, encoding="utf-8")
 
+    pwa_files: list[str] = []
+    if pwa and pwa_dir is not None:
+        cache_hash = hashlib.sha256(html.encode("utf-8")).hexdigest()[:10]
+        short_name = resolved_title[:16].strip() or "SyllaBurn"
+        manifest = {
+            "name": resolved_title,
+            "short_name": short_name,
+            "start_url": "./",
+            "scope": "./",
+            "display": "standalone",
+            "orientation": "landscape",
+            "background_color": "#0A0C11",
+            "theme_color": "#0A0C11",
+            "icons": [
+                {"src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+            ],
+        }
+        manifest_path = pwa_dir / "manifest.webmanifest"
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        sw_js = f"""const CACHE_NAME = 'syllaburn-offline-{cache_hash}';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.png'];
+
+self.addEventListener('install', (event) => {{
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+}});
+
+self.addEventListener('activate', (event) => {{
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+}});
+
+self.addEventListener('fetch', (event) => {{
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request, {{ ignoreSearch: true }}).then((cached) => {{
+      if (cached) return cached;
+      return fetch(event.request).then((resp) => {{
+        if (resp && resp.status === 200 && resp.type === 'basic') {{
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }}
+        return resp;
+      }}).catch(() => caches.match('./index.html'));
+    }})
+  );
+}});
+"""
+        sw_path = pwa_dir / "sw.js"
+        sw_path.write_text(sw_js, encoding="utf-8")
+
+        icon_out = pwa_dir / "icon.png"
+        if PWA_ICON_SRC.exists():
+            shutil.copy2(PWA_ICON_SRC, icon_out)
+        else:
+            # Tiny valid 1x1 dark PNG fallback if icon asset is absent
+            icon_out.write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
+        pwa_files = [str(out_html), str(sw_path), str(manifest_path), str(icon_out)]
+
     return {
         "shelf_html": str(out_html),
+        "pwa_dir": str(pwa_dir) if pwa_dir else None,
+        "pwa_files": pwa_files,
         "size_mb": round(out_html.stat().st_size / (1024 * 1024), 2),
         "single_file": single_file,
+        "pwa": pwa,
         "tower_count": len(towers),
         "disc_count": sum(len(t["discs"]) for t in towers),
         "towers": [{"code": t["code"], "title": t["title"], "discs": len(t["discs"])} for t in towers],
     }
+
+
+def _detect_lan_ip() -> str:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
+def serve_shelf(target: Path, host: str = "0.0.0.0", port: int = 8765) -> None:
+    """Serve a generated CD shelf HTML or Offline PWA folder over local Wi-Fi for phone access."""
+    target = Path(target).resolve()
+    if not target.exists():
+        raise FileNotFoundError(f"Target not found: {target}")
+    if target.is_dir():
+        serve_dir = target
+        entry = ""
+    else:
+        serve_dir = target.parent
+        entry = target.name
+
+    lan_ip = _detect_lan_ip()
+    url_lan = f"http://{lan_ip}:{port}/{entry}"
+    url_local = f"http://127.0.0.1:{port}/{entry}"
+
+    class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        def end_headers(self) -> None:
+            self.send_header("Cache-Control", "no-cache")
+            super().end_headers()
+
+    handler = functools.partial(QuietHandler, directory=str(serve_dir))
+    httpd = http.server.ThreadingHTTPServer((host, port), handler)
+    print(f"SyllaBurn Phone Server running:")
+    print(f"  Local: {url_local}")
+    print(f"  Phone (same Wi-Fi): {url_lan}")
+    print("  Tip: For 100%-offline Airplane Mode on iPhone Safari, drop a --pwa folder onto any HTTPS host")
+    print("       (e.g. Netlify Drop / Cloudflare Pages), open once in Safari -> Share -> Add to Home Screen.")
+    print("Press Ctrl+C to stop.")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        httpd.server_close()

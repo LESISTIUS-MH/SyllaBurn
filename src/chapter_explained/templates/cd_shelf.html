@@ -2,8 +2,12 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Chapter Explained — HD 3D CD-Torens &amp; Top-Loader Speler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0A0C11" />
+<!-- __PWA_HEAD__ -->
+<title>SyllaBurn — HD 3D CD-Towers &amp; Top-Loader Player</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@500;600;700&display=swap');
 
@@ -50,7 +54,7 @@
 
   /* Top Liquid Glass Header */
   header.top-bar {
-    position: fixed; top: 12px; left: 16px; right: 16px; height: 56px; z-index: 20;
+    position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; height: 56px; z-index: 20;
     background: var(--bg-1);
     backdrop-filter: blur(26px) saturate(170%);
     -webkit-backdrop-filter: blur(26px) saturate(170%);
@@ -263,19 +267,97 @@
     border-radius: 999px; transition: width 0.1s linear;
   }
 
-  @media (max-width: 780px) {
-    header.top-bar { top: 8px; left: 8px; right: 8px; height: auto; flex-wrap: wrap; padding: 8px 10px; gap: 8px; }
-    .brand-title { font-size: 15px; }
-    .tower-pills { max-width: 100%; order: 3; width: 100%; }
-    .top-actions .btn { padding: 6px 9px; font-size: 11.5px; }
+  /* Landscape-only mobile rotate overlay (shows when holding phone vertically) */
+  #rotate-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 95;
+    background: radial-gradient(circle at 50% 45%, rgba(18, 22, 34, 0.68) 0%, rgba(7, 9, 14, 0.88) 100%);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    align-items: center; justify-content: center; flex-direction: column; gap: 22px;
+    padding: 32px; text-align: center;
+  }
+  .rot-stage {
+    position: relative; width: 112px; height: 112px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .rot-ring {
+    position: absolute; inset: 0;
+    animation: rotRingPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .rot-phone {
+    width: 58px; height: 58px;
+    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.65));
+    animation: rotPhoneTurn 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  @keyframes rotPhoneTurn {
+    0%, 16%   { transform: rotate(0deg); }
+    48%, 74%  { transform: rotate(-90deg); }
+    94%, 100% { transform: rotate(0deg); }
+  }
+  @keyframes rotRingPulse {
+    0%, 16%   { opacity: 0.45; transform: rotate(0deg) scale(0.96); }
+    48%, 74%  { opacity: 1;    transform: rotate(-28deg) scale(1.02); }
+    94%, 100% { opacity: 0.45; transform: rotate(0deg) scale(0.96); }
+  }
+  .rot-title {
+    font-family: 'Oswald', -apple-system, sans-serif;
+    font-size: 20px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink);
+  }
+  .rot-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px; letter-spacing: 0.06em; color: var(--ink-dim);
+  }
+
+  /* Trigger rotate prompt strictly on touch/phone portrait viewports */
+  @media (orientation: portrait) and (max-width: 900px) and (pointer: coarse),
+         (orientation: portrait) and (max-width: 600px) {
+    #rotate-overlay { display: flex; }
+    header.top-bar, #disc-card, #theater-panel, footer.transport-dock { visibility: hidden; pointer-events: none; }
+  }
+
+  /* Compact widescreen HUD for mobile landscape (e.g. iPhone 844x390) */
+  @media (max-height: 500px) and (orientation: landscape) {
+    header.top-bar {
+      top: 8px;
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      height: 44px; padding: 0 8px 0 12px; gap: 8px; border-radius: 12px;
+    }
+    .brand-disc { width: 22px; height: 22px; box-shadow: inset 0 0 0 6px rgba(10,12,17,0.78), 0 0 0 1px rgba(255,255,255,0.22); }
+    .brand-title { font-size: 13.5px; }
+    .brand-sub { display: none; }
+    .tower-pill { padding: 4px 9px; font-size: 11px; }
+    .top-actions .btn { padding: 5px 9px; font-size: 11px; }
     #btn-cam-studio, #btn-cam-player { display: none; }
-    #disc-card { left: 10px; right: 10px; width: auto; top: auto; bottom: 14px; }
-    #theater-panel { left: 8px; right: 8px; top: 112px; width: auto; }
-    footer.transport-dock { bottom: 8px; width: calc(100vw - 16px); padding: 8px 10px; }
+    #disc-card {
+      top: 60px; left: calc(10px + env(safe-area-inset-left, 0px));
+      width: 248px; padding: 10px 12px; gap: 8px;
+    }
+    .dc-title { font-size: 13px; }
+    #theater-panel {
+      top: 58px; right: calc(10px + env(safe-area-inset-right, 0px));
+      width: min(56vw, 460px);
+    }
+    #theater-panel.expanded {
+      top: 56px; right: calc(12px + env(safe-area-inset-right, 0px));
+      left: calc(12px + env(safe-area-inset-left, 0px));
+      width: auto; max-height: calc(100vh - 118px);
+    }
+    footer.transport-dock {
+      bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      padding: 6px 10px; gap: 10px;
+      width: min(620px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    }
+    .icon-btn { width: 30px; height: 30px; font-size: 12px; }
+    .icon-btn.play-main { width: 36px; height: 30px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    .rot-phone { transform: rotate(-45deg); animation: none !important; }
+    .rot-ring { animation: none !important; }
   }
 </style>
 </head>
@@ -288,6 +370,28 @@
     <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#E5B84B;margin-bottom:8px;">iPhone / QuickLook Preview</div>
     <div style="font-size:16px;font-weight:700;margin-bottom:8px;">3D-studio &amp; geluid worden geblokkeerd door deze bestands-preview</div>
     <div style="font-size:13px;color:#B8C1D1;">Apple <b>Bestanden</b> en <b>WhatsApp</b> schakelen JavaScript &amp; 3D WebGL uit bij lokale <code>.html</code>-bestanden. Open dit bestand via een lokale HTML-viewer app (bv. <b>HTML Viewer Q</b> of <b>Documents</b>) op iPhone, of met <b>Chrome</b> op Android / desktop.</div>
+  </div>
+</div>
+
+<div id="rotate-overlay" role="dialog" aria-label="Rotate device to landscape">
+  <div class="rot-stage" aria-hidden="true">
+    <svg class="rot-ring" viewBox="0 0 112 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M 88 26 A 46 46 0 0 0 24 28" stroke="#E5B84B" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 5" opacity="0.85"/>
+      <path d="M 21 20 L 23 31 L 34 28" stroke="#E5B84B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 24 86 A 46 46 0 0 0 88 84" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <svg class="rot-phone" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="17" y="6" width="30" height="52" rx="7" fill="rgba(20,25,36,0.92)" stroke="#F4F1EA" stroke-width="2.6"/>
+      <rect x="21" y="12" width="22" height="38" rx="3" fill="rgba(229,184,75,0.14)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+      <line x1="28" y1="9.5" x2="36" y2="9.5" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="32" cy="54" r="1.8" fill="#E5B84B"/>
+      <circle cx="32" cy="31" r="7" stroke="#E5B84B" stroke-width="2.2" fill="none"/>
+      <circle cx="32" cy="31" r="2.2" fill="#F4F1EA"/>
+    </svg>
+  </div>
+  <div>
+    <div class="rot-title">Rotate Device</div>
+    <div class="rot-sub">HOLD HORIZONTALLY FOR 3D STUDIO</div>
   </div>
 </div>
 
@@ -903,7 +1007,12 @@ __GSAP_JS_BUNDLE__
   const deskCenterX = -Math.max(0, (TOWERS.length - 1) * 1.4);
   const deskSlab = new THREE.Mesh(
     new THREE.BoxGeometry(deskWidth, 0.34, 10.5),
-    new THREE.MeshStandardMaterial({ color: 0x151923, metalness: 0.18, roughness: 0.72 })
+    new THREE.MeshStandardMaterial({
+      color: IS_MOBILE ? 0x0B0E15 : 0x151923,
+      metalness: IS_MOBILE ? 0.08 : 0.18,
+      roughness: IS_MOBILE ? 0.88 : 0.72,
+      envMapIntensity: IS_MOBILE ? 0.25 : 1.0,
+    })
   );
   deskSlab.position.set(deskCenterX, -0.17, 0);
   deskSlab.receiveShadow = true;
@@ -1900,16 +2009,15 @@ __GSAP_JS_BUNDLE__
   /* =========================================================
      10. CAMERA PRESETS, ORBIT CONTROLS & RAYCASTING
      ========================================================= */
-  const getStudioDist = () => (window.innerWidth < 780 ? 11.4 : 8.15);
+  const getStudioDist = () => (window.innerHeight < 500 ? 7.65 : 8.15);
 
   function getPanBounds() {
-    // Right clamp: keep the CD player's right edge at least ~14% of screen width (~5 cm) inside right edge!
+    // Keep the CD player's right edge cleanly inside the right margin, scaling leftward across towers
     const dist = getStudioDist();
     const dPlayer = Math.cos(0.34) * dist - 0.25;
     const halfW = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * dPlayer * camera.aspect;
     const playerRightEdge = playerGroup.position.x + PL_W * 0.5 + 0.12;
     const maxX = Math.max(0.75, playerRightEdge - halfW * 0.72);
-    // Left clamp: scales automatically as more WPO towers are added further left!
     const leftmostTower = towerObjects.length ? towerObjects[towerObjects.length - 1].worldX : -1.25;
     const minX = towerObjects.length > 1 ? leftmostTower + 0.35 : Math.min(maxX - 0.9, leftmostTower + 0.55);
     return { minX: Math.min(minX, maxX), maxX };
@@ -1920,20 +2028,23 @@ __GSAP_JS_BUNDLE__
     return Math.max(minX, Math.min(maxX, x));
   }
 
+  function getTowerFocusX(tIdx) {
+    const tObj = towerObjects[tIdx] || towerObjects[0];
+    if (!tObj) return 0;
+    return tIdx === 0 ? getPanBounds().maxX : clampPanX(tObj.worldX + 0.85);
+  }
+
   function focusTower(tIdx) {
     if (tIdx < 0 || tIdx >= towerObjects.length) return;
     state.activeTowerIdx = tIdx;
     syncTowerPills();
-    const tObj = towerObjects[tIdx];
-    const desiredX = tIdx === 0 ? getPanBounds().maxX : clampPanX(tObj.worldX + 0.85);
-    state.targetLookAt.set(desiredX, 1.12, 0.25);
+    state.targetLookAt.set(getTowerFocusX(tIdx), 1.12, 0.25);
     state.targetCamYaw = 0.0;
     state.targetCamPitch = 0.34;
     state.targetCamDist = getStudioDist();
   }
 
   function setCameraPreset(preset) {
-    const tObj = towerObjects[state.activeTowerIdx] || towerObjects[0];
     document.getElementById('btn-cam-studio').classList.toggle('active', preset === 'studio');
     document.getElementById('btn-cam-player').classList.toggle('active', preset === 'player');
     if (preset === 'player') {
@@ -1942,8 +2053,7 @@ __GSAP_JS_BUNDLE__
       state.targetCamPitch = 0.50;
       state.targetCamDist = 4.35;
     } else {
-      const desiredX = state.activeTowerIdx === 0 ? getPanBounds().maxX : clampPanX(tObj.worldX + 0.85);
-      state.targetLookAt.set(desiredX, 1.12, 0.25);
+      state.targetLookAt.set(getTowerFocusX(state.activeTowerIdx), 1.12, 0.25);
       state.targetCamYaw = 0.0;
       state.targetCamPitch = 0.34;
       state.targetCamDist = getStudioDist();
@@ -1952,7 +2062,8 @@ __GSAP_JS_BUNDLE__
 
   // Click-and-drag on background pans horizontally left/right along the CD tower rail (never spins the room!).
   // Click-and-drag on a held floating CD rotates ONLY that CD case in your hands!
-  let draggingCd = false, panningRail = false, dragMoved = false, prevX = 0, prevY = 0;
+  let draggingCd = false, panningRail = false, dragMoved = false, prevX = 0, prevY = 0, downX = 0, downY = 0;
+  const TAP_SLOP = IS_MOBILE ? 14 : 5;
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
@@ -1965,7 +2076,7 @@ __GSAP_JS_BUNDLE__
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    dragMoved = false; prevX = e.clientX; prevY = e.clientY;
+    dragMoved = false; prevX = e.clientX; prevY = e.clientY; downX = e.clientX; downY = e.clientY;
     const hit = raycastCanvas(e.clientX, e.clientY);
     if (state.inspectedEntry && hit && hit.kind === 'disc' && hit.entry === state.inspectedEntry) {
       draggingCd = true;
@@ -1980,7 +2091,7 @@ __GSAP_JS_BUNDLE__
     if (draggingCd && state.inspectedEntry) {
       const dx = e.clientX - prevX;
       const dy = e.clientY - prevY;
-      if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > TAP_SLOP) dragMoved = true;
       state.inspectedEntry.root.rotation.y += dx * 0.012;
       state.inspectedEntry.root.rotation.x = Math.max(-0.85, Math.min(0.45, state.inspectedEntry.root.rotation.x + dy * 0.008));
       prevX = e.clientX; prevY = e.clientY;
@@ -1988,7 +2099,7 @@ __GSAP_JS_BUNDLE__
     }
     if (panningRail) {
       const dx = e.clientX - prevX;
-      if (Math.abs(dx) > 3) dragMoved = true;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > TAP_SLOP) dragMoved = true;
       state.targetLookAt.x = clampPanX(state.targetLookAt.x - dx * 0.0095);
       // Keep studio camera level if panning horizontally
       state.targetCamYaw = 0.0;
@@ -2157,6 +2268,8 @@ __GSAP_JS_BUNDLE__
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    state.targetLookAt.x = clampPanX(state.targetLookAt.x);
+    state.targetCamDist = getStudioDist();
   });
 
   /* =========================================================
@@ -2216,6 +2329,27 @@ __GSAP_JS_BUNDLE__
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
+
+  // Register Offline PWA Service Worker when served over HTTPS / localhost (--pwa bundle)
+  if (SHELF.pwa && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        const showSaved = () => {
+          const toast = document.createElement('div');
+          toast.textContent = 'Offline opgeslagen ✓';
+          toast.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:60;padding:7px 14px;border-radius:999px;background:rgba(18,22,31,0.88);border:1px solid rgba(52,184,135,0.45);color:#86EFAC;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:0.06em;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:none;transition:opacity 0.5s ease;';
+          document.body.appendChild(toast);
+          setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 550); }, 3200);
+        };
+        if (reg.active && !reg.installing) {
+          // Already cached from a previous visit
+        } else {
+          const sw = reg.installing || reg.waiting;
+          if (sw) sw.addEventListener('statechange', () => { if (sw.state === 'activated') showSaved(); });
+        }
+      }).catch(() => {});
+    });
+  }
 
   // Expose tiny verification API for automated QA screenshots
   window.__CD_SHELF_API__ = {

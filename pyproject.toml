@@ -51,4 +51,4 @@ chapter-explained = "chapter_explained.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-chapter_explained = ["templates/*.html"]
+chapter_explained = ["templates/*.html", "templates/*.png"]

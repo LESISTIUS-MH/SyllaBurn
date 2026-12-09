@@ -82,15 +82,29 @@ syllaburn check-coverage path/to/episode.json
 syllaburn render-episode path/to/episode.json --tts piper --voice en_US-ryan-medium --out output/chapter_01
 ```
 
-### 5. Build the 3D CD-tower library
+### 5. Build the 3D CD-tower library & Offline Mobile PWA
 
 ```bash
-# Linked local 3D shelf
+# Linked local 3D shelf (desktop)
 syllaburn build-shelf output --out output/cd_shelf.html --title "Course Title"
 
-# Single-file 100%-offline HTML bundle (desktop & mobile)
+# Single-file offline HTML (desktop & Android Chrome)
 syllaburn build-shelf output --single-file --out output/course_offline.html --title "Course Title"
+
+# 4-file Offline Mobile PWA (iPhone Safari & Android — works in Airplane Mode)
+syllaburn build-shelf output --pwa --out output/course_pwa --title "Course Title"
+
+# Preview any shelf or PWA folder on your phone over local Wi-Fi
+syllaburn serve output/course_pwa
 ```
+
+#### Installing on iPhone (100% Offline, No Extra App)
+
+iOS blocks JavaScript and WebGL inside the Files/WhatsApp local preview and does not open local `.html` files in Safari. To run a course completely offline on iPhone:
+
+1. Build a PWA folder with `syllaburn build-shelf output --pwa --out output/course_pwa`.
+2. Drop the `course_pwa/` folder onto any static HTTPS host (e.g. [Netlify Drop](https://app.netlify.com/drop) or Cloudflare Pages).
+3. Open the URL once in **Safari** on iPhone, wait for `Offline opgeslagen ✓`, then tap **Share → Add to Home Screen**. The Service Worker caches all chapters, 3D models, and audio locally for full Airplane Mode playback.
 
 ---
 

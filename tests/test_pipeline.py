@@ -200,6 +200,24 @@ def test_episode_coverage_and_cd_shelf_compile(tmp_path: Path):
     assert "data:audio/mpeg;base64," in offline_txt
     assert "stageTemplate" in offline_txt
 
+    # Offline Mobile PWA bundle (iPhone Safari + Android Home Screen)
+    pwa_dir = tmp_path / "ml_pwa"
+    pres = build_cd_shelf(
+        [out],
+        out_html=pwa_dir,
+        course_title="ML Mobile PWA",
+        inline_vendors=False,
+        pwa=True,
+    )
+    assert pres["pwa"] is True and pres["single_file"] is True
+    assert (pwa_dir / "index.html").exists()
+    assert (pwa_dir / "sw.js").exists()
+    assert (pwa_dir / "manifest.webmanifest").exists()
+    assert (pwa_dir / "icon.png").exists()
+    manifest = json.loads((pwa_dir / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert manifest["name"] == "ML Mobile PWA" and manifest["display"] == "standalone"
+    assert "serviceWorker" in (pwa_dir / "index.html").read_text(encoding="utf-8")
+
 
 if __name__ == "__main__":
     import tempfile

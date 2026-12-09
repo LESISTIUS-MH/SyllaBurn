@@ -184,7 +184,8 @@
   <button id="btn-cc" class="ctrl-btn">CC: Off</button>
   <button id="btn-fs" class="ctrl-btn">Fullscreen</button>
 </div>
-<audio id="audio-el" preload="auto"></audio>
+<audio id="audio-el" preload="auto" playsinline></audio>
+<button id="tap-to-play" type="button" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;appearance:none;border:1px solid rgba(255,255,255,0.22);background:rgba(15,19,28,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#F7F4ED;padding:14px 24px;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,0.55);font-family:var(--font-ui);">▶ Tap for Audio</button>
 
 <!-- INLINED GSAP 3.13 FREE PLUGIN SUITE (DrawSVG, MotionPath, MorphSVG, CustomEase, CustomBounce, CustomWiggle) -->
 <script>
@@ -511,10 +512,25 @@ window.anim = {
 };
 window.renderAtTime = (t) => window.anim.seek(t);
 
+const IS_EMBEDDED = (() => { try { return window.parent && window.parent !== window; } catch (_) { return false; } })();
+if (IS_EMBEDDED) {
+  const chrome = document.getElementById('player-chrome');
+  if (chrome) chrome.style.display = 'none';
+}
+
 function fitViewport() {
   if (IS_RENDER) return;
-  const scale = Math.min((window.innerWidth - 36) / 1920, (window.innerHeight - 110) / 1080);
-  wrap.style.transform = `translateY(-36px) scale(${Math.max(0.2, scale)})`;
+  if (IS_EMBEDDED) {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    wrap.style.transform = `scale(${Math.max(0.10, scale)})`;
+    return;
+  }
+  const compact = window.innerWidth < 780;
+  const padX = compact ? 8 : 36;
+  const padY = compact ? 64 : 110;
+  const shiftY = compact ? -26 : -36;
+  const scale = Math.min((window.innerWidth - padX) / 1920, (window.innerHeight - padY) / 1080);
+  wrap.style.transform = `translateY(${shiftY}px) scale(${Math.max(0.10, scale)})`;
 }
 window.addEventListener('resize', fitViewport);
 fitViewport();
@@ -560,14 +576,26 @@ if (PARAMS.has('t')) {
     try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); } catch (_) {}
   }
 
-  audio.addEventListener('play', () => { btnPlay.textContent = 'Pause'; postParent({ type: 'ACT_PLAY', duration: TOTAL_DUR }); });
+  const tapGate = document.getElementById('tap-to-play');
+  if (tapGate) {
+    tapGate.onclick = () => {
+      tapGate.style.display = 'none';
+      const pr = audio.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+    };
+  }
+  audio.addEventListener('play', () => {
+    if (tapGate) tapGate.style.display = 'none';
+    btnPlay.textContent = 'Pause';
+    postParent({ type: 'ACT_PLAY', duration: TOTAL_DUR });
+  });
   audio.addEventListener('pause', () => { btnPlay.textContent = 'Play'; postParent({ type: 'ACT_PAUSE' }); });
   audio.addEventListener('ended', () => { btnPlay.textContent = 'Play'; postParent({ type: 'ACT_ENDED' }); });
 
   window.addEventListener('message', (ev) => {
     const d = ev.data || {};
     if (d.type === 'CMD_TOGGLE') { btnPlay.click(); }
-    else if (d.type === 'CMD_PLAY') { if (audio.paused) { audio.play().catch(() => {}); } }
+    else if (d.type === 'CMD_PLAY') { if (audio.paused) { audio.play().catch(() => { if (tapGate) tapGate.style.display = 'block'; }); } }
     else if (d.type === 'CMD_PAUSE') { if (!audio.paused) { audio.pause(); } }
     else if (d.type === 'CMD_SEEK' && typeof d.time === 'number') {
       audio.currentTime = Math.max(0, Math.min(TOTAL_DUR, d.time));
@@ -577,7 +605,11 @@ if (PARAMS.has('t')) {
 
   if (PAYLOAD.autoplay) {
     const p = audio.play();
-    if (p && typeof p.catch === 'function') p.catch(() => {});
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        if (tapGate) tapGate.style.display = 'block';
+      });
+    }
   }
 
   let lastPostTs = 0;

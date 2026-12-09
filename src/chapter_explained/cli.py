@@ -12,7 +12,7 @@ from .audio_mix import mix_audio_track
 from .audit import audit_scene_player
 from .choreography import render_choreography_scene
 from .episode import render_episode, validate_episode_coverage
-from .shelf import build_cd_shelf
+from .shelf import build_cd_shelf, serve_shelf
 from .ingest import ingest_chapter, save_digest
 from .renderer import build_interactive_player, render_mp4
 from .scriptgen import generate_storyboard_gemini
@@ -215,19 +215,32 @@ def cmd_render_episode(args: argparse.Namespace) -> int:
 def cmd_build_shelf(args: argparse.Namespace) -> int:
     sources = [Path(s) for s in (args.sources or ["output"])]
     out_html = Path(args.out)
+    is_pwa = bool(getattr(args, "pwa", False))
     res = build_cd_shelf(
         source_dirs=sources,
         out_html=out_html,
         course_title=args.title,
         course_subtitle=args.subtitle,
-        single_file=bool(getattr(args, "single_file", False)),
+        single_file=bool(getattr(args, "single_file", False)) or is_pwa,
+        pwa=is_pwa,
         audio_bitrate=getattr(args, "bitrate", "56k"),
     )
-    mode = "SINGLE-FILE 100% OFFLINE" if res.get("single_file") else "Linked"
-    print(f"HD 3D CD Shelf built ({mode}, {res['size_mb']} MB): {res['shelf_html']}")
+    if res.get("pwa"):
+        print(f"Offline Mobile PWA built ({res['size_mb']} MB): {res['pwa_dir']}")
+        print("  Files: index.html, sw.js, manifest.webmanifest, icon.png")
+        print("  iPhone/Android install: drop this folder onto any HTTPS static host (e.g. Netlify Drop / Cloudflare Pages),")
+        print("  open once in Safari/Chrome -> Share -> Add to Home Screen (caches 100% offline for Airplane Mode).")
+    else:
+        mode = "SINGLE-FILE 100% OFFLINE" if res.get("single_file") else "Linked"
+        print(f"HD 3D CD Shelf built ({mode}, {res['size_mb']} MB): {res['shelf_html']}")
     print(f"Towers: {res['tower_count']} | Discs: {res['disc_count']}")
     for t in res["towers"]:
         print(f"  - [{t['code']}] {t['title']} ({t['discs']} CDs)")
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    serve_shelf(Path(args.target), host=args.host, port=args.port)
     return 0
 
 
@@ -328,12 +341,19 @@ def main(argv: list[str] | None = None) -> int:
 
     p_sh = sub.add_parser("build-shelf", help="Build reusable HD 3D CD-Towers & Top-Loader CD-Player shelf from rendered episodes.")
     p_sh.add_argument("sources", nargs="*", default=["output"], help="One or more rendered episode dirs or a parent output folder")
-    p_sh.add_argument("-o", "--out", default="output/cd_shelf.html", help="Output standalone HTML path")
+    p_sh.add_argument("-o", "--out", default="output/cd_shelf.html", help="Output standalone HTML path (or directory when --pwa is set)")
     p_sh.add_argument("--title", help="Custom course title on the 3D shelf")
     p_sh.add_argument("--subtitle", help="Custom subtitle")
-    p_sh.add_argument("--single-file", action="store_true", help="Embed ALL acts, audio & assets into 1 portable offline HTML file for phones/sharing")
-    p_sh.add_argument("--bitrate", default="56k", help="Mono MP3 bitrate in --single-file mode (default: 56k)")
+    p_sh.add_argument("--single-file", action="store_true", help="Embed ALL acts, audio & assets into 1 portable offline HTML file")
+    p_sh.add_argument("--pwa", action="store_true", help="Build a 4-file Offline Mobile PWA folder (index.html + sw.js + manifest + icon) for iPhone Safari & Android")
+    p_sh.add_argument("--bitrate", default="56k", help="Mono MP3 bitrate in --single-file / --pwa mode (default: 56k)")
     p_sh.set_defaults(func=cmd_build_shelf)
+
+    p_srv = sub.add_parser("serve", help="Serve a generated CD shelf HTML or --pwa folder over local Wi-Fi for phone access.")
+    p_srv.add_argument("target", nargs="?", default="output/cd_shelf.html", help="Path to HTML file or --pwa folder")
+    p_srv.add_argument("--host", default="0.0.0.0", help="Bind host (default: 0.0.0.0)")
+    p_srv.add_argument("--port", type=int, default=8765, help="Port (default: 8765)")
+    p_srv.set_defaults(func=cmd_serve)
 
     p_bld = sub.add_parser("build", help="End-to-end: ingest chapter -> generate storyboard (Gemini) -> render video.")
     p_bld.add_argument("input", help="Path to chapter PDF/DOCX/PPTX/MD")
