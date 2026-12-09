@@ -11,7 +11,13 @@ Think **"Honey -> Bee -> Hive"** or the **"WW1 orange biplane flying into a map 
 
 ---
 
-## Non-Negotiable Visual Storytelling Laws
+## Non-Negotiable Pedagogy & Visual Storytelling Laws
+
+0. **EXPLAIN FROM 0% TO 100% — ZERO ASSUMED PRIOR KNOWLEDGE.**
+   - **Never** treat the video as a quick recap for someone who already knows the jargon. Teach every chapter as if the viewer is encountering the subject for the **very first time**.
+   - **Concrete Reality Before Jargon:** Before naming an article, formula, or technical term (e.g., *service of process / betekening*, *notice / kennisgeving*, *forfeiture deadline / vervaltermijn*), ALWAYS explain in plain everyday language: **(a) what it literally is in the real world, (b) who performs it, (c) why the rule exists, and (d) what breaks if you get it wrong.**
+   - **Visualize the Explanation Itself:** Don't just put an abstract badge on screen — depict the concrete real-world mechanism (e.g., a bailiff knocking on a house door vs. a clerk mailing a letter to a mailbox; a safe waiting-period buffer vs. a deadline cliff) so the viewer *sees* why the rule works.
+   - **Give Concepts Room to Breathe:** Explaining from 0% to 100% requires proper pacing (~2–3 min per act, ~10–18 min per chapter) — never cram 6 doctrines into 60 seconds.
 
 1. **NO POWERPOINT SLIDES & NO BULLET LISTS.**
    - **Never** lay out `<rect>` boxes filled with 3–5 bullet sentences and cross-fade to the next box.
