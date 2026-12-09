@@ -442,16 +442,34 @@ const G = {
     }
   },
 
+  _camState: {},
+
+  _applyCam(el, st) {
+    if (!el) return;
+    el.setAttribute(
+      'transform',
+      `translate(960 540) rotate(${st.rot.toFixed(3)}) scale(${st.zoom.toFixed(5)}) translate(${(-st.cx).toFixed(2)} ${(-st.cy).toFixed(2)})`
+    );
+  },
+
   /** Smoothly animate the #cam camera rig so world point (cx, cy) sits centered at zoom & rotation */
   camTo(tl, camSel, cx, cy, zoom = 1, rotDeg = 0, dur = 0.9, atTime = 0, ease = 'power3.inOut') {
-    const x = 960 - cx * zoom;
-    const y = 540 - cy * zoom;
-    return tl.to(camSel, { x, y, scale: zoom, rotation: rotDeg, svgOrigin: '0 0', duration: dur, ease }, atTime);
+    const el = document.querySelector(camSel);
+    if (!el) return null;
+    if (!G._camState[camSel]) G._camState[camSel] = { cx: 960, cy: 540, zoom: 1, rot: 0 };
+    const st = G._camState[camSel];
+    return tl.to(st, {
+      cx, cy, zoom, rot: rotDeg,
+      duration: dur, ease,
+      onUpdate() { G._applyCam(el, st); },
+    }, atTime);
   },
 
   /** Set initial #cam position deterministically */
   camSet(camSel, cx = 960, cy = 540, zoom = 1, rotDeg = 0) {
-    gsap.set(camSel, { x: 960 - cx * zoom, y: 540 - cy * zoom, scale: zoom, rotation: rotDeg, svgOrigin: '0 0' });
+    const el = document.querySelector(camSel);
+    G._camState[camSel] = { cx, cy, zoom, rot: rotDeg };
+    G._applyCam(el, G._camState[camSel]);
   },
 
   /** Crisp editorial callout entrance: draw leader line + reveal term label cleanly via autoAlpha */
