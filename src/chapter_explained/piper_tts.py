@@ -1,10 +1,8 @@
-"""100% local, zero-quota, CPU-fast Piper ONNX neural TTS engine.
+"""100% local, zero-quota, CPU-fast Piper ONNX neural TTS engine with documentary prosody & beat pauses.
 
 Default Flemish voice: `nl_BE-rdh-medium` (clean AN-Vlaams, zero API keys, zero cloud limits).
-Auto-downloads the requested `.onnx` + `.onnx.json` voice model into `assets_cache/piper_voices/`,
-caches the loaded ONNX session across multi-act episodes, synthesizes sentence-by-sentence with
-natural editorial breath pauses, resamples cleanly to 24 kHz, and emits accurate per-sentence
-word timestamps for GSAP choreography cues.
+Supports inline `<pause s="0.8"/>` / `<break time="0.8s"/>` silence tags and sentence-aware
+documentary pacing (slower cadence, expressive noise scales, longer pauses after questions & punchlines).
 """
 
 from __future__ import annotations
@@ -37,7 +35,61 @@ PIPER_VOICES: dict[str, str] = {
     "en_US-ryan-medium": f"{HF_PIPER_BASE}/en/en_US/ryan/medium/en_US-ryan-medium",
 }
 
+PAUSE_TAG_RE = re.compile(
+    r"<(?:pause|break)\s+(?:s|time)=['\"]?(\d+(?:\.\d+)?)s?['\"]?\s*/?>",
+    re.IGNORECASE,
+)
+
 _VOICE_CACHE: dict[str, Any] = {}
+
+
+def split_prosody_segments(text: str, default_pause_s: float = 0.46) -> list[dict[str, Any]]:
+    """Split narration into sentence/beat segments with expressive cadence metadata and trailing pauses."""
+    raw = text.strip()
+    if not raw:
+        return [{"text": ".", "kind": "statement", "pause_after_s": 0.0}]
+
+    # First split on explicit <pause s="..."/> or <break time="...s"/> tags
+    parts: list[tuple[str, float | None]] = []
+    pos = 0
+    for m in PAUSE_TAG_RE.finditer(raw):
+        seg = raw[pos : m.start()].strip()
+        p_sec = max(0.15, min(3.0, float(m.group(1))))
+        if seg:
+            parts.append((seg, p_sec))
+        elif parts:
+            prev_txt, prev_p = parts[-1]
+            parts[-1] = (prev_txt, max(prev_p or 0.0, p_sec))
+        pos = m.end()
+    tail = raw[pos:].strip()
+    if tail:
+        parts.append((tail, None))
+
+    segments: list[dict[str, Any]] = []
+    for chunk_txt, explicit_pause in parts:
+        sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", chunk_txt) if s.strip()]
+        for i, sent in enumerate(sents):
+            is_last_in_chunk = i == len(sents) - 1
+            word_cnt = len(re.findall(r"\S+", sent))
+            if sent.endswith("?"):
+                kind = "question"
+                auto_pause = max(default_pause_s, 0.72)
+            elif sent.endswith("!") or (word_cnt <= 6 and sent.endswith(".")):
+                kind = "emphasis"
+                auto_pause = max(default_pause_s, 0.62)
+            elif sent.endswith("...") or sent.endswith("…"):
+                kind = "suspense"
+                auto_pause = max(default_pause_s, 0.68)
+            else:
+                kind = "statement"
+                auto_pause = default_pause_s
+
+            pause_after = explicit_pause if (is_last_in_chunk and explicit_pause is not None) else auto_pause
+            segments.append({"text": sent, "kind": kind, "pause_after_s": float(pause_after)})
+
+    if segments:
+        segments[-1]["pause_after_s"] = 0.0
+    return segments
 
 
 def resolve_piper_model(voice_name: str | None, language: str = "nl", cache_dir: Path | None = None) -> tuple[Path, str]:
@@ -46,11 +98,9 @@ def resolve_piper_model(voice_name: str | None, language: str = "nl", cache_dir:
     default_name = "nl_BE-rdh-medium" if lang == "nl" else "en_US-ryan-medium"
     requested = (voice_name or "").strip()
 
-    # Ignore edge-tts voice names (e.g. nl-BE-ArnaudNeural) and map to default Piper voice
     if not requested or requested.endswith("Neural"):
         requested = default_name
 
-    # Local path override
     p = Path(requested)
     if p.exists() and p.suffix == ".onnx":
         return p, p.stem
@@ -95,10 +145,10 @@ def synth_piper_local(
     work_dir: Path,
     language: str = "nl",
     voice_name: str | None = None,
-    length_scale: float = 1.03,
-    pause_between_sentences_s: float = 0.22,
+    length_scale: float = 1.18,
+    pause_between_sentences_s: float = 0.46,
 ) -> tuple[np.ndarray, list[dict[str, Any]], Path, str]:
-    """Synthesize full narration locally on CPU via Piper ONNX with exact sentence timing.
+    """Synthesize full narration locally on CPU via Piper ONNX with documentary prosody & beat pauses.
 
     Returns `(pcm_24k_float32, sentence_aligned_words, stitched_wav_path, canonical_voice_name)`.
     """
@@ -109,7 +159,7 @@ def synth_piper_local(
     stitched_wav = work_dir / "piper_narration.wav"
     cache_meta = work_dir / "piper_narration.meta.json"
     sig = hashlib.sha256(
-        f"{canonical}|{length_scale}|{pause_between_sentences_s}|{text}".encode("utf-8")
+        f"v2-prosody|{canonical}|{length_scale}|{pause_between_sentences_s}|{text}".encode("utf-8")
     ).hexdigest()
     if stitched_wav.exists() and cache_meta.exists():
         try:
@@ -123,21 +173,27 @@ def synth_piper_local(
             pass
 
     voice = _load_piper_voice(onnx_path)
-    syn_cfg = SynthesisConfig(length_scale=length_scale, normalize_audio=True)
-
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
-    if not sentences:
-        sentences = [text.strip() or "."]
+    segments = split_prosody_segments(text, default_pause_s=pause_between_sentences_s)
 
     pcm_parts: list[np.ndarray] = []
     all_words: list[dict[str, Any]] = []
-    pause_pcm = np.zeros(int(pause_between_sentences_s * SAMPLE_RATE), dtype=np.float32)
     cursor_s = 0.0
 
-    for idx, sent in enumerate(sentences):
+    for seg in segments:
+        sent = seg["text"]
+        kind = seg["kind"]
+        if kind == "question":
+            cfg = SynthesisConfig(length_scale=length_scale * 1.04, noise_scale=0.84, noise_w_scale=0.95, normalize_audio=True)
+        elif kind == "emphasis":
+            cfg = SynthesisConfig(length_scale=length_scale * 1.07, noise_scale=0.82, noise_w_scale=0.92, normalize_audio=True)
+        elif kind == "suspense":
+            cfg = SynthesisConfig(length_scale=length_scale * 1.08, noise_scale=0.80, noise_w_scale=0.90, normalize_audio=True)
+        else:
+            cfg = SynthesisConfig(length_scale=length_scale, noise_scale=0.76, noise_w_scale=0.88, normalize_audio=True)
+
         sent_chunks: list[np.ndarray] = []
         src_sr = 22050
-        for ch in voice.synthesize(sent, syn_config=syn_cfg):
+        for ch in voice.synthesize(sent, syn_config=cfg):
             src_sr = int(ch.sample_rate)
             arr = np.asarray(ch.audio_float_array, dtype=np.float32)
             if len(arr):
@@ -149,13 +205,12 @@ def synth_piper_local(
         else:
             pcm = np.zeros(int(0.3 * SAMPLE_RATE), dtype=np.float32)
 
-        # Trim excessive leading/trailing silence while preserving soft natural decay
         peak = float(np.max(np.abs(pcm))) if len(pcm) else 0.0
         if peak > 1e-4:
             nz = np.where(np.abs(pcm) > peak * 0.012)[0]
             if len(nz):
-                start_i = max(0, int(nz[0]) - int(0.025 * SAMPLE_RATE))
-                end_i = min(len(pcm), int(nz[-1]) + int(0.06 * SAMPLE_RATE))
+                start_i = max(0, int(nz[0]) - int(0.03 * SAMPLE_RATE))
+                end_i = min(len(pcm), int(nz[-1]) + int(0.08 * SAMPLE_RATE))
                 pcm = pcm[start_i:end_i]
 
         dur_s = len(pcm) / SAMPLE_RATE
@@ -163,9 +218,10 @@ def synth_piper_local(
         pcm_parts.append(pcm)
         cursor_s += dur_s
 
-        if idx + 1 < len(sentences):
-            pcm_parts.append(pause_pcm)
-            cursor_s += pause_between_sentences_s
+        pause_s = float(seg.get("pause_after_s", 0.0))
+        if pause_s > 0.01:
+            pcm_parts.append(np.zeros(int(pause_s * SAMPLE_RATE), dtype=np.float32))
+            cursor_s += pause_s
 
     full_pcm = np.concatenate(pcm_parts) if pcm_parts else np.zeros(SAMPLE_RATE, dtype=np.float32)
     wavfile.write(stitched_wav, SAMPLE_RATE, np.clip(full_pcm * 32767.0, -32768, 32767).astype(np.int16))

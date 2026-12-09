@@ -22,9 +22,11 @@ dist/
 build/
 *.egg-info/
 
-# Local builds, examples, caches & secrets
+# Local builds, examples, recordings, caches & secrets
 examples/
 output/
+opnames*/
+transcripts/
 assets_cache/
 _assets_cache/
 _shared_cache/

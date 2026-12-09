@@ -18,7 +18,8 @@ from typing import Any
 import numpy as np
 
 from .chatterbox_tts import synth_chatterbox_cloud
-from .piper_tts import synth_piper_local
+from .piper_tts import PAUSE_TAG_RE, split_prosody_segments, synth_piper_local
+from .renderer import FFMPEG
 from .voice import (
     SAMPLE_RATE,
     _decode_audio_to_pcm,
@@ -31,7 +32,7 @@ BOOKMARK_RE = re.compile(r"<bookmark\s+mark=['\"]([^'\"]+)['\"]\s*/?>", re.IGNOR
 
 
 def parse_bookmarks(narration_with_bookmarks: str) -> tuple[str, dict[str, int]]:
-    """Strip inline <bookmark mark='...'/> tags and return (clean_text, {mark: preceding_word_index})."""
+    """Strip inline <bookmark mark='...'/> tags (preserving <pause/> tags for TTS) and return (text_with_pauses, bookmarks)."""
     bookmarks: dict[str, int] = {}
     clean_parts: list[str] = []
     word_idx = 0
@@ -40,7 +41,9 @@ def parse_bookmarks(narration_with_bookmarks: str) -> tuple[str, dict[str, int]]
     for m in BOOKMARK_RE.finditer(narration_with_bookmarks):
         chunk = narration_with_bookmarks[pos : m.start()]
         clean_parts.append(chunk)
-        word_idx += len(re.findall(r"\S+", chunk))
+        # Do not count <pause/> tags as spoken words when indexing bookmarks
+        chunk_no_pause = PAUSE_TAG_RE.sub(" ", chunk)
+        word_idx += len(re.findall(r"\S+", chunk_no_pause))
         bookmarks[m.group(1)] = word_idx
         pos = m.end()
 
@@ -49,23 +52,38 @@ def parse_bookmarks(narration_with_bookmarks: str) -> tuple[str, dict[str, int]]
     return clean_text, bookmarks
 
 
+def _decode_16k_mono(audio_path: Path) -> np.ndarray:
+    import subprocess
+
+    proc = subprocess.run(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-i", str(audio_path), "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "1", "-ar", "16000", "pipe:1"],
+        capture_output=True,
+        check=True,
+    )
+    return np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def _align_external_audio_whisper(audio_path: Path, language: str | None = None) -> list[dict[str, Any]] | None:
     """Run local Whisper word-level alignment (faster-whisper or openai-whisper) on any external audio file."""
     lang_code = language.split("-")[0].lower() if language else None
 
     if importlib.util.find_spec("faster_whisper"):
-        from faster_whisper import WhisperModel
+        try:
+            from faster_whisper import WhisperModel
 
-        model = WhisperModel("base", device="cpu", compute_type="int8")
-        segments, _ = model.transcribe(str(audio_path), language=lang_code, word_timestamps=True)
-        words: list[dict[str, Any]] = []
-        for seg in segments:
-            for w in seg.words or []:
-                txt = (w.word or "").strip()
-                if txt:
-                    words.append({"word": txt, "start": round(float(w.start), 3), "end": round(float(w.end), 3)})
-        if words:
-            return words
+            pcm_16k = _decode_16k_mono(audio_path)
+            model = WhisperModel("base", device="cpu", compute_type="int8")
+            segments, _ = model.transcribe(pcm_16k, language=lang_code, word_timestamps=True)
+            words: list[dict[str, Any]] = []
+            for seg in segments:
+                for w in seg.words or []:
+                    txt = (w.word or "").strip()
+                    if txt:
+                        words.append({"word": txt, "start": round(float(w.start), 3), "end": round(float(w.end), 3)})
+            if words:
+                return words
+        except Exception:
+            pass
 
     if importlib.util.find_spec("whisper"):
         import whisper
@@ -116,6 +134,70 @@ def resolve_cues_and_bookmarks(
     return resolved
 
 
+async def _synth_edge_prosody_segments(
+    text_with_pauses: str,
+    voice: str,
+    base_rate: str,
+    work_dir: Path,
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    """Synthesize sentence-by-sentence via edge-tts with documentary cadence, pitch inflection, and beat pauses."""
+    import edge_tts
+
+    segments = split_prosody_segments(text_with_pauses, default_pause_s=0.45)
+    pcm_parts: list[np.ndarray] = []
+    all_words: list[dict[str, Any]] = []
+    cursor_s = 0.0
+    seg_dir = work_dir / "edge_segs"
+    seg_dir.mkdir(parents=True, exist_ok=True)
+
+    for idx, seg in enumerate(segments):
+        sent = seg["text"]
+        kind = seg["kind"]
+        if kind == "question":
+            rate_str, pitch_str = "-10%", "+3Hz"
+        elif kind == "emphasis":
+            rate_str, pitch_str = "-12%", "-2Hz"
+        elif kind == "suspense":
+            rate_str, pitch_str = "-11%", "-1Hz"
+        else:
+            rate_str = "-7%" if base_rate in ("+2%", "+4%", "+0%", "0%") else base_rate
+            pitch_str = "+0Hz"
+
+        seg_mp3 = seg_dir / f"seg_{idx:03d}.mp3"
+        comm = edge_tts.Communicate(sent, voice=voice, rate=rate_str, pitch=pitch_str, boundary="WordBoundary")
+        seg_words: list[dict[str, Any]] = []
+        with open(seg_mp3, "wb") as f:
+            async for chunk in comm.stream():
+                if chunk["type"] == "audio":
+                    f.write(chunk["data"])
+                elif chunk["type"] == "WordBoundary":
+                    start_s = chunk["offset"] / 10_000_000.0
+                    dur_s = chunk["duration"] / 10_000_000.0
+                    seg_words.append({
+                        "word": chunk["text"],
+                        "start": round(cursor_s + start_s, 3),
+                        "end": round(cursor_s + start_s + dur_s, 3),
+                    })
+
+        pcm = _decode_audio_to_pcm(seg_mp3)
+        dur_s = len(pcm) / SAMPLE_RATE
+        if not seg_words:
+            from .chatterbox_tts import _weighted_words_for_chunk
+
+            seg_words = _weighted_words_for_chunk(sent, cursor_s, dur_s)
+        all_words.extend(seg_words)
+        pcm_parts.append(pcm)
+        cursor_s += dur_s
+
+        pause_s = float(seg.get("pause_after_s", 0.0))
+        if pause_s > 0.01:
+            pcm_parts.append(np.zeros(int(pause_s * SAMPLE_RATE), dtype=np.float32))
+            cursor_s += pause_s
+
+    full_pcm = np.concatenate(pcm_parts) if pcm_parts else np.zeros(SAMPLE_RATE, dtype=np.float32)
+    return full_pcm, all_words
+
+
 def prepare_word_aligned_audio(
     spec: dict[str, Any],
     work_dir: Path,
@@ -123,18 +205,19 @@ def prepare_word_aligned_audio(
     external_audio: Path | None = None,
     tts_engine: str | None = None,
     voice_ref: Path | None = None,
-    rate: str = "+2%",
+    rate: str = "-7%",
     offline_silent: bool = False,
 ) -> dict[str, Any]:
     """Audio-first stage: obtain voice PCM + exact word timestamps + resolved @word/bookmark cues."""
     raw_narration = (spec.get("narration") or "").strip()
-    clean_narration, bookmarks = parse_bookmarks(raw_narration)
+    narration_with_pauses, bookmarks = parse_bookmarks(raw_narration)
+    clean_narration = re.sub(r"\s+", " ", PAUSE_TAG_RE.sub(" ", narration_with_pauses)).strip()
     lead_in_s = float(spec.get("lead_in_s", 0.35))
     tail_pad_s = float(spec.get("tail_pad_s", 1.5))
     language = str(spec.get("language", "en"))
     engine = (tts_engine or spec.get("tts") or "edge").lower()
     voice = resolve_default_voice(spec, voice_override)
-    align_method = "edge_tts_word_boundary"
+    align_method = "edge_tts_prosody_word_boundary"
 
     if external_audio is not None:
         raw_pcm = _decode_audio_to_pcm(external_audio)
@@ -144,9 +227,7 @@ def prepare_word_aligned_audio(
             words_raw = whisper_words
             align_method = "whisper_word_timestamps"
         else:
-            # Clean fallback when Whisper is not installed locally
             ws = re.findall(r"\S+", clean_narration)
-            # Weight duration slightly by character length for much better sync than uniform split
             char_lens = [max(2, len(re.sub(r"[^A-Za-z0-9à-ÿ]", "", w))) + (3 if w[-1] in ".!?" else (1.5 if w[-1] in ",;:" else 0)) for w in ws]
             total_w = sum(char_lens) or 1.0
             cur = 0.0
@@ -161,18 +242,13 @@ def prepare_word_aligned_audio(
         align_method = "offline_synthetic"
     elif engine == "piper":
         raw_pcm, chunk_words, stitched_wav, canonical_voice = synth_piper_local(
-            text=clean_narration,
+            text=narration_with_pauses,
             work_dir=work_dir,
             language=language,
             voice_name=voice_override or spec.get("voice"),
         )
-        whisper_words = _align_external_audio_whisper(stitched_wav, language=language)
-        if whisper_words:
-            words_raw = whisper_words
-            align_method = "piper_local_whisper_aligned"
-        else:
-            words_raw = chunk_words
-            align_method = "piper_local_sentence_aligned"
+        words_raw = chunk_words
+        align_method = "piper_local_prosody_aligned"
         voice = f"piper:{canonical_voice}"
     elif engine == "chatterbox":
         ref_choice = voice_ref if voice_ref is not None else spec.get("voice_ref")
@@ -192,9 +268,9 @@ def prepare_word_aligned_audio(
         ref_lbl = Path(str(ref_choice)).name if ref_choice else ("vlaams_rdh" if language.startswith("nl") else language)
         voice = f"chatterbox:{ref_lbl}"
     else:
-        mp3_voice = work_dir / "narration.mp3"
-        words_raw = asyncio.run(_synth_beat_edge_tts(clean_narration, voice=voice, rate=rate, out_mp3=mp3_voice))
-        raw_pcm = _decode_audio_to_pcm(mp3_voice)
+        raw_pcm, words_raw = asyncio.run(
+            _synth_edge_prosody_segments(narration_with_pauses, voice=voice, base_rate=rate, work_dir=work_dir)
+        )
 
     lead_pcm = np.zeros(int(lead_in_s * SAMPLE_RATE), dtype=np.float32)
     tail_pcm = np.zeros(int(tail_pad_s * SAMPLE_RATE), dtype=np.float32)

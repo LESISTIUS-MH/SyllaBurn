@@ -1,4 +1,5 @@
-"""Automated 0.5s pairwise overlap auditor + full-res 1920x1080 PNG visual QA + frame-fill check."""
+"""Automated 0.5s visual QA auditor: pairwise overlaps, text-box overflow, viewport clipping,
+anti-PowerPoint word density, full-res 1920x1080 PNG keyframes, and contact sheet."""
 
 from __future__ import annotations
 
@@ -15,59 +16,131 @@ from .renderer import _find_chromium_executable
 
 OVERLAP_AUDIT_JS = r"""
 () => {
-  window.__ovlAuditAt = function(t, minPen = 10) {
+  window.__ovlAuditAt = function(t, minPen = 8) {
     window.anim.seek(t);
     const root = document.getElementById('world') || document.getElementById('scene-svg');
     const sb = root.getBoundingClientRect();
     const sc = sb.width / 1920;
-    const cands = [];
 
-    // Inspect visible text-bearing blocks & marked props inside #world or #scene-svg
-    root.querySelectorAll('text, [data-audit-box], [data-prop]').forEach(el => {
+    function isVisible(el) {
       let cur = el;
       let effOpacity = 1;
       while (cur && cur !== root.parentElement) {
         const cs = getComputedStyle(cur);
-        if (cs.visibility === 'hidden' || cs.display === 'none') return;
+        if (cs.visibility === 'hidden' || cs.display === 'none') return false;
         effOpacity *= parseFloat(cs.opacity || '1');
-        if (effOpacity < 0.25) return;
+        if (effOpacity < 0.25) return false;
         cur = cur.parentElement;
       }
+      return true;
+    }
+
+    const cands = [];
+    const textEls = [];
+    let visibleWords = 0;
+
+    // 1. Inspect ALL visible text elements, icons/assets (excluding full-screen backdrops), and marked props
+    root.querySelectorAll('text, [data-audit-box], [data-prop], g[data-asset], image[data-asset]').forEach(el => {
+      if (!isVisible(el)) return;
       const b = el.getBoundingClientRect();
-      if (b.width < 12 || b.height < 12) return;
+      const bw = b.width / sc, bh = b.height / sc;
+      if (bw < 10 || bh < 10) return;
       if (b.right < sb.left || b.left > sb.right || b.bottom < sb.top || b.top > sb.bottom) return;
-      cands.push({
-        el, b,
-        id: el.id || (el.textContent || '').trim().slice(0, 24) || el.tagName,
-        ok: el.getAttribute('data-ovl-ok') || (el.closest('[data-ovl-ok]')?.getAttribute('data-ovl-ok') || ''),
-      });
+
+      const isText = el.tagName.toLowerCase() === 'text';
+      // Skip giant full-bleed background photos/textures (they intentionally sit behind foreground elements)
+      if (!isText && bw > 1400 && bh > 700) return;
+      // Skip wrapper groups that contain <text> children (we audit their leaf <text> directly!)
+      if (!isText && el.querySelector('text')) return;
+
+      const ok = el.getAttribute('data-ovl-ok') || (el.closest('[data-ovl-ok]')?.getAttribute('data-ovl-ok') || '');
+      const label = el.id || (el.textContent || '').trim().slice(0, 28) || el.getAttribute('data-asset') || el.tagName;
+      const rec = { el, b, isText, id: label, ok };
+      cands.push(rec);
+      if (isText) {
+        textEls.push(rec);
+        const words = (el.textContent || '').trim().split(/\s+/).filter(Boolean);
+        visibleWords += words.length;
+      }
     });
 
-    const violations = [];
+    const overlaps = [];
     for (let i = 0; i < cands.length; i++) {
       for (let j = i + 1; j < cands.length; j++) {
         const A = cands[i], B = cands[j];
         if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
         if (A.ok && A.ok === B.ok) continue;
-        if (A.el.closest('[data-callout-group]') && A.el.closest('[data-callout-group]') === B.el.closest('[data-callout-group]')) continue;
+        // Never allow two non-text icons to spam unless at least one side is <text> or explicitly marked [data-prop]/[data-audit-box]
+        if (!A.isText && !B.isText && !A.el.hasAttribute('data-audit-box') && !B.el.hasAttribute('data-audit-box')) continue;
+
         const L = Math.max(A.b.left, B.b.left), R = Math.min(A.b.right, B.b.right);
         const T = Math.max(A.b.top, B.b.top), Bo = Math.min(A.b.bottom, B.b.bottom);
         const w = (R - L) / sc, h = (Bo - T) / sc;
         if (w > minPen && h > minPen) {
-          violations.push({ t: +t.toFixed(2), a: A.id, b: B.id, pen_px: Math.round(Math.min(w, h)) });
+          overlaps.push({ t: +t.toFixed(2), a: A.id, b: B.id, pen_px: Math.round(Math.min(w, h)) });
         }
       }
     }
-    return violations;
+
+    // 2. Strict text-vs-enclosing-rect overflow check + viewport edge clipping check
+    const overflows = [];
+    const clips = [];
+    for (const T of textEls) {
+      if (T.ok && T.ok.includes('allow-overflow')) continue;
+      const tl = (T.b.left - sb.left) / sc;
+      const tr = (T.b.right - sb.left) / sc;
+      const tt = (T.b.top - sb.top) / sc;
+      const tb = (T.b.bottom - sb.top) / sc;
+
+      // Viewport edge clip check (> 6px outside 1920x1080)
+      const clipPx = Math.round(Math.max(-tl, tr - 1920, -tt, tb - 1080));
+      if (clipPx > 6) {
+        clips.push({ t: +t.toFixed(2), text: T.id, clip_px: clipPx });
+      }
+
+      // Check nearest parent group's direct card <rect> container (width < 1650, height < 920)
+      const parentG = T.el.parentElement;
+      if (parentG && parentG.tagName.toLowerCase() === 'g') {
+        const rects = Array.from(parentG.children).filter(ch => ch.tagName.toLowerCase() === 'rect' && isVisible(ch));
+        // Find the largest enclosing/overlapping card rect in the same <g>
+        let bestBox = null;
+        let bestArea = 0;
+        for (const rEl of rects) {
+          const rb = rEl.getBoundingClientRect();
+          const rw = rb.width / sc, rh = rb.height / sc;
+          if (rw < 60 || rh < 28 || (rw > 1650 && rh > 920)) continue;
+          // Text center vertically inside this rect (or overlapping it by >= 40% height)
+          const cy = (T.b.top + T.b.bottom) * 0.5;
+          if (cy >= rb.top - 4 && cy <= rb.bottom + 4 && T.b.left < rb.right && T.b.right > rb.left) {
+            const area = rw * rh;
+            if (area > bestArea) {
+              bestArea = area;
+              bestBox = { rb, id: rEl.id || parentG.id || 'rect' };
+            }
+          }
+        }
+        if (bestBox) {
+          const ovRight = Math.round((T.b.right - bestBox.rb.right) / sc);
+          const ovLeft = Math.round((bestBox.rb.left - T.b.left) / sc);
+          const ovBot = Math.round((T.b.bottom - bestBox.rb.bottom) / sc);
+          const ovTop = Math.round((bestBox.rb.top - T.b.top) / sc);
+          const maxOv = Math.max(ovRight, ovLeft, ovBot, ovTop);
+          if (maxOv > 6) {
+            overflows.push({ t: +t.toFixed(2), text: T.id, box: bestBox.id, overflow_px: maxOv });
+          }
+        }
+      }
+    }
+
+    return { overlaps, overflows, clips, visibleWords };
   };
 }
 """
 
 
 def _estimate_empty_bg_pct(im: Image.Image) -> float:
-    """Estimate fraction of frame dominated by uniform background color (catches >45% empty desert)."""
+    """Estimate fraction of frame dominated by uniform background color."""
     small = np.asarray(im.resize((240, 135)), dtype=np.float32)
-    # Sample top-center and outer margins as background proxy
     border = np.vstack([small[2, :, :], small[-3, :, :], small[:, 2, :], small[:, -3, :]])
     bg_med = np.median(border, axis=0)
     dist = np.sqrt(np.sum((small - bg_med) ** 2, axis=2))
@@ -82,7 +155,7 @@ def audit_scene_player(
     save_fullres_dir: Path | None = None,
     fullres_count: int = 6,
 ) -> dict[str, Any]:
-    """Run 0.5s overlap sweep + save 6 full-res 1920x1080 PNG keyframes + contact sheet + empty-space check."""
+    """Run 0.5s overlap, overflow, viewport-clip, and word-density sweep + 6 full-res 1080p keyframes."""
     from playwright.sync_api import sync_playwright
 
     exe = _find_chromium_executable()
@@ -90,7 +163,10 @@ def audit_scene_player(
         raise RuntimeError("No Chromium browser found for visual audit.")
 
     url = player_html.resolve().as_uri() + "?render=1"
-    all_violations: list[dict[str, Any]] = []
+    all_overlaps: list[dict[str, Any]] = []
+    all_overflows: list[dict[str, Any]] = []
+    all_clips: list[dict[str, Any]] = []
+    max_visible_words = 0
     console_errors: list[str] = []
     fullres_files: list[str] = []
     empty_pcts: list[dict[str, Any]] = []
@@ -112,11 +188,13 @@ def audit_scene_player(
         dur = float(page.evaluate("() => window.anim.duration"))
         t = 0.5
         while t <= dur:
-            v = page.evaluate("(t) => window.__ovlAuditAt(t, 10)", t)
-            all_violations.extend(v)
+            res = page.evaluate("(t) => window.__ovlAuditAt(t, 8)", t)
+            all_overlaps.extend(res.get("overlaps", []))
+            all_overflows.extend(res.get("overflows", []))
+            all_clips.extend(res.get("clips", []))
+            max_visible_words = max(max_visible_words, int(res.get("visibleWords", 0)))
             t += step_s
 
-        # Build key visual moments from cues
         moments: list[tuple[str, float]] = []
         if cues:
             for name, ct in sorted(cues.items(), key=lambda kv: kv[1]):
@@ -128,7 +206,6 @@ def audit_scene_player(
             idxs = [int(round(i * (len(moments) - 1) / 15)) for i in range(16)]
             moments = [moments[i] for i in idxs]
 
-        # Select 6 evenly distributed key moments for FULL-RES 1920x1080 PNG inspection
         fullres_indices = set(
             int(round(i * (len(moments) - 1) / max(1, fullres_count - 1)))
             for i in range(min(fullres_count, len(moments)))
@@ -165,20 +242,41 @@ def audit_scene_player(
         canvas.save(out_sheet, quality=92)
         browser.close()
 
-    dedup: dict[str, dict[str, Any]] = {}
-    for v in all_violations:
+    dedup_ovl: dict[str, dict[str, Any]] = {}
+    for v in all_overlaps:
         k = f"{v['a']}|{v['b']}"
-        if k not in dedup or v["pen_px"] > dedup[k]["pen_px"]:
-            dedup[k] = v
+        if k not in dedup_ovl or v["pen_px"] > dedup_ovl[k]["pen_px"]:
+            dedup_ovl[k] = v
+
+    dedup_ovf: dict[str, dict[str, Any]] = {}
+    for v in all_overflows:
+        k = f"{v['text']}|{v['box']}"
+        if k not in dedup_ovf or v["overflow_px"] > dedup_ovf[k]["overflow_px"]:
+            dedup_ovf[k] = v
+
+    dedup_clip: dict[str, dict[str, Any]] = {}
+    for v in all_clips:
+        k = v["text"]
+        if k not in dedup_clip or v["clip_px"] > dedup_clip[k]["clip_px"]:
+            dedup_clip[k] = v
 
     avg_empty = round(sum(x["empty_bg_pct"] for x in empty_pcts) / max(1, len(empty_pcts)), 1)
     return {
         "duration_s": round(dur, 2),
         "console_errors": console_errors,
-        "overlap_violations": sorted(dedup.values(), key=lambda x: -x["pen_px"]),
+        "overlap_violations": sorted(dedup_ovl.values(), key=lambda x: -x["pen_px"]),
+        "overflow_violations": sorted(dedup_ovf.values(), key=lambda x: -x["overflow_px"]),
+        "clip_violations": sorted(dedup_clip.values(), key=lambda x: -x["clip_px"]),
+        "max_visible_words": max_visible_words,
+        "powerpoint_warning": max_visible_words > 26,
         "avg_empty_bg_pct": avg_empty,
         "frame_fill_details": empty_pcts,
         "fullres_keyframes": fullres_files,
         "contact_sheet": str(out_sheet),
-        "passed": len(console_errors) == 0 and len(dedup) == 0,
+        "passed": (
+            len(console_errors) == 0
+            and len(dedup_ovl) == 0
+            and len(dedup_ovf) == 0
+            and len(dedup_clip) == 0
+        ),
     }

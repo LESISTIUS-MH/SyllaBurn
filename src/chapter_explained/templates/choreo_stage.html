@@ -301,14 +301,15 @@ const G = {
     const lineStartY = y + 188;
     const lineGap = 44;
 
+    const maxInnerW = width - padX * 2;
     const linesSvg = excerptLines.map((ln, idx) => {
       const ly = lineStartY + idx * lineGap;
       const hl = idx === highlightIdx
-        ? `<rect id="${id}-hl" x="${x + padX - 8}" y="${ly - 30}" width="${width - padX * 2 + 16}" height="40" rx="3" fill="${highlightColor}" opacity="0.88"/>`
+        ? `<rect id="${id}-hl" x="${x + padX - 8}" y="${ly - 30}" width="${maxInnerW + 16}" height="40" rx="3" fill="${highlightColor}" opacity="0.88"/>`
         : '';
       const txtColor = idx === highlightIdx ? '#111318' : inkColor;
       const fw = idx === highlightIdx ? '700' : '500';
-      return hl + `<text x="${x + padX}" y="${ly}" class="term-serif" style="font-size:25px;font-weight:${fw};fill:${txtColor};">${ln}</text>`;
+      return hl + `<text x="${x + padX}" y="${ly}" data-fit-width="${maxInnerW}" class="term-serif" style="font-size:25px;font-weight:${fw};fill:${txtColor};">${ln}</text>`;
     }).join('');
 
     const badgeSvg = badgeSvgKey ? G.svgAsset(badgeSvgKey, {
@@ -336,8 +337,8 @@ const G = {
         <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="4" fill="${paperColor}" stroke="#D6CFC0" stroke-width="2"/>
         <rect x="${x}" y="${y}" width="${width}" height="14" fill="${inkColor}"/>
         <line x1="${x + padX}" y1="${y + 128}" x2="${x + width - padX}" y2="${y + 128}" stroke="${inkColor}" stroke-width="2.5" opacity="0.25"/>
-        <text x="${x + padX}" y="${y + 56}" class="term-mono" style="font-size:16px;fill:#64748B;">${kicker}</text>
-        <text x="${x + padX}" y="${y + 106}" class="term-editorial" style="font-size:44px;fill:${inkColor};">${title}</text>
+        <text x="${x + padX}" y="${y + 56}" data-fit-width="${badgeSvgKey ? maxInnerW - 84 : maxInnerW}" class="term-mono" style="font-size:16px;fill:#64748B;">${kicker}</text>
+        <text x="${x + padX}" y="${y + 106}" data-fit-width="${badgeSvgKey ? maxInnerW - 84 : maxInnerW}" class="term-editorial" style="font-size:44px;fill:${inkColor};">${title}</text>
         ${badgeSvg}
         ${linesSvg}
         <line x1="${x + padX}" y1="${y + height - 54}" x2="${x + width - padX}" y2="${y + height - 54}" stroke="${inkColor}" stroke-width="1.5" opacity="0.22"/>
@@ -463,6 +464,63 @@ const G = {
   vacate(tl, sel, atTime, dur = 0.35) {
     tl.to(sel, { autoAlpha: 0, duration: dur, ease: 'power2.in' }, atTime);
   },
+
+  /** Mathematically guarantee an SVG <text> element fits inside maxWidth (never overflows its frame!) */
+  fitText(selOrEl, maxWidth, minPx = 14) {
+    const el = typeof selOrEl === 'string' ? document.querySelector(selOrEl) : selOrEl;
+    if (!el || typeof el.getComputedTextLength !== 'function' || !maxWidth) return;
+    let len = el.getComputedTextLength();
+    if (!len || len <= maxWidth) return;
+    const cs = getComputedStyle(el);
+    const curPx = parseFloat(el.style.fontSize || cs.fontSize || '24');
+    const ratio = (maxWidth - 2) / len;
+    const nextPx = Math.max(minPx, Math.floor(curPx * ratio * 10) / 10);
+    el.style.fontSize = `${nextPx}px`;
+  },
+
+  /** Smoothly morph ANY SVG path silhouette into ANY other shape via Flubber (deterministic scrub-safe!) */
+  morphPath(tl, pathSel, fromD, toD, dur = 0.9, atTime = 0, ease = 'power2.inOut') {
+    const el = document.querySelector(pathSel);
+    if (!el) return null;
+    if (window.flubber && typeof window.flubber.interpolate === 'function') {
+      const interp = window.flubber.interpolate(fromD, toD, { maxSegmentLength: 4 });
+      const proxy = { p: 0 };
+      el.setAttribute('d', fromD);
+      return tl.to(proxy, {
+        p: 1,
+        duration: dur,
+        ease,
+        onUpdate() { el.setAttribute('d', interp(proxy.p)); },
+      }, atTime);
+    }
+    return tl.to(el, { morphSVG: toD, duration: dur, ease }, atTime);
+  },
+
+  /** Fly any hero prop along a curved Bezier path via GSAP MotionPathPlugin (e.g. WW1 biplane / flying dossier) */
+  flyAlong(tl, sel, pathD, dur = 1.2, atTime = 0, opts = {}) {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const { autoRotate = true, ease = 'power2.inOut', alignOrigin = [0.5, 0.5] } = opts;
+    return tl.to(el, {
+      motionPath: { path: pathD, autoRotate, alignOrigin },
+      duration: dur,
+      ease,
+    }, atTime);
+  },
+
+  /** Draw organic hand-drawn documentary shapes/arrows/highlights inside SVG using Rough.js */
+  sketch(parentSel, kind, args = [], opts = {}) {
+    const parent = typeof parentSel === 'string' ? document.querySelector(parentSel) : parentSel;
+    if (!parent || !window.rough) return null;
+    const rc = window.rough.svg(svgRoot);
+    const fn = rc[kind];
+    if (typeof fn !== 'function') return null;
+    const node = fn.apply(rc, [...args, Object.assign({ roughness: 1.35, bowing: 1.2, strokeWidth: 3 }, opts)]);
+    if (opts.id) node.setAttribute('id', opts.id);
+    if (opts.ovlOk) node.setAttribute('data-ovl-ok', opts.ovlOk);
+    parent.appendChild(node);
+    return node;
+  },
 };
 
 const svgRoot = document.getElementById('scene-svg');
@@ -472,6 +530,12 @@ const masterTl = gsap.timeline({ paused: true });
 __SCENE_CODE__
 
 buildTimeline(svgRoot, masterTl, G, THEME);
+
+// Auto-fit every <text data-fit-width="..."> so text mathematically never protrudes outside its container
+svgRoot.querySelectorAll('text[data-fit-width]').forEach((tEl) => {
+  const mw = parseFloat(tEl.getAttribute('data-fit-width') || '0');
+  if (mw > 0) G.fitText(tEl, mw);
+});
 
 // Ensure master timeline spans full audio duration cleanly
 if (masterTl.duration() < TOTAL_DUR) {

@@ -128,6 +128,19 @@ def test_chatterbox_chunking_and_presets():
     assert len(chunks) >= 2
     assert all(len(c) <= 200 for c in chunks)
 
+    # Verify documentary prosody segmentation & explicit <pause/> tag parsing
+    from chapter_explained.align import parse_bookmarks
+    from chapter_explained.piper_tts import split_prosody_segments
+
+    raw = "<bookmark mark='a'/>Stel je voor: een conflict! <pause s='0.85'/> <bookmark mark='b'/>Welke rechter kies je? De wet legt dit duidelijk vast in zeven heldere stappen."
+    text_with_pauses, bms = parse_bookmarks(raw)
+    assert bms["a"] == 0 and bms["b"] == 5
+    segs = split_prosody_segments(text_with_pauses)
+    assert len(segs) == 3
+    assert segs[0]["kind"] == "emphasis" and abs(segs[0]["pause_after_s"] - 0.85) < 0.01
+    assert segs[1]["kind"] == "question" and segs[1]["pause_after_s"] >= 0.70
+    assert segs[2]["kind"] == "statement" and segs[2]["pause_after_s"] == 0.0
+
 
 def test_episode_coverage_and_cd_shelf_compile(tmp_path: Path):
     for aid, title, narr in (
