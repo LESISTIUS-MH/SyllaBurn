@@ -283,22 +283,24 @@
   }
   .rot-ring {
     position: absolute; inset: 0;
-    animation: rotRingPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation: rotRingPulse 2.6s ease-in-out infinite;
   }
   .rot-phone {
     width: 58px; height: 58px;
     filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.65));
-    animation: rotPhoneTurn 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation: rotPhoneTurn 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
   @keyframes rotPhoneTurn {
-    0%, 16%   { transform: rotate(0deg); }
-    48%, 74%  { transform: rotate(-90deg); }
-    94%, 100% { transform: rotate(0deg); }
+    0%, 14%   { transform: rotate(0deg); opacity: 1; }
+    50%, 74%  { transform: rotate(90deg); opacity: 1; }
+    86%       { transform: rotate(90deg); opacity: 0; }
+    88%       { transform: rotate(0deg); opacity: 0; }
+    100%      { transform: rotate(0deg); opacity: 1; }
   }
   @keyframes rotRingPulse {
-    0%, 16%   { opacity: 0.45; transform: rotate(0deg) scale(0.96); }
-    48%, 74%  { opacity: 1;    transform: rotate(-28deg) scale(1.02); }
-    94%, 100% { opacity: 0.45; transform: rotate(0deg) scale(0.96); }
+    0%, 14%   { opacity: 0.55; }
+    50%, 74%  { opacity: 1; }
+    88%, 100% { opacity: 0.55; }
   }
   .rot-title {
     font-family: 'Oswald', -apple-system, sans-serif;
@@ -356,7 +358,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-    .rot-phone { transform: rotate(-45deg); animation: none !important; }
+    .rot-phone { transform: rotate(45deg); animation: none !important; }
     .rot-ring { animation: none !important; }
   }
 </style>
@@ -376,9 +378,9 @@
 <div id="rotate-overlay" role="dialog" aria-label="Rotate device to landscape">
   <div class="rot-stage" aria-hidden="true">
     <svg class="rot-ring" viewBox="0 0 112 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M 88 26 A 46 46 0 0 0 24 28" stroke="#E5B84B" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 5" opacity="0.85"/>
-      <path d="M 21 20 L 23 31 L 34 28" stroke="#E5B84B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 24 86 A 46 46 0 0 0 88 84" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M 67.6 12.5 A 45 45 0 0 1 100.3 63.8" stroke="#E5B84B" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 5" opacity="0.9"/>
+      <path d="M 95.5 53.8 L 100.3 63.8 L 108.3 56.0" stroke="#E5B84B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 44.4 99.5 A 45 45 0 0 1 11.7 48.2" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
     </svg>
     <svg class="rot-phone" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect x="17" y="6" width="30" height="52" rx="7" fill="rgba(20,25,36,0.92)" stroke="#F4F1EA" stroke-width="2.6"/>
