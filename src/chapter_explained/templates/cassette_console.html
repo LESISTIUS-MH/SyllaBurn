@@ -150,8 +150,34 @@
   }
 
   .chapter-stage {
-    perspective: 900px;
+    perspective: 1100px;
     min-width: 0;
+    position: relative;
+    min-height: 76px;
+  }
+
+  .prism-drum {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .prism-drum.instant { transition: none !important; }
+
+  .prism-face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .prism-face.active-face {
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .is-rotating .prism-face.visible-during-spin {
+    visibility: visible;
   }
 
   .chapter-badge {
@@ -162,9 +188,7 @@
     box-shadow: var(--badge-shadow);
     padding: 10px 13px;
     display: flex; flex-direction: column; justify-content: center; gap: 2px;
-    position: relative; overflow: hidden;
-    transform-style: preserve-3d;
-    will-change: transform, opacity;
+    overflow: hidden;
   }
 
   .chapter-accent-bar {
@@ -225,15 +249,15 @@
     box-shadow: 0 2.5px 0 rgba(0, 0, 0, 0.28), 0 0 14px color-mix(in srgb, var(--ch-accent, #E5B84B) 55%, transparent), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
   }
 
-  /* Middle: Vertical Recessed Cassette Deck */
+  /* Middle: Vertical Recessed Cassette Deck (N-sided 3D Prism!) */
   .cassette-stage {
     flex: 1; min-height: 0;
-    perspective: 1100px;
-    display: flex;
+    perspective: 1200px;
+    position: relative;
   }
 
   .cassette-bay {
-    flex: 1; min-height: 0;
+    width: 100%; height: 100%;
     background: var(--well-bg);
     border-radius: var(--r-inner);
     box-shadow: var(--well-shadow);
@@ -241,8 +265,6 @@
     display: flex; flex-direction: column; gap: 7px;
     overflow-y: auto; overflow-x: hidden;
     scrollbar-width: thin;
-    transform-style: preserve-3d;
-    will-change: transform, opacity;
   }
   .cassette-bay::-webkit-scrollbar { width: 4px; }
   .cassette-bay::-webkit-scrollbar-thumb { background: rgba(120, 130, 150, 0.35); border-radius: 99px; }
@@ -332,27 +354,12 @@
   }
   @keyframes spinReel { to { transform: rotate(360deg); } }
 
-  /* Dual-Widget 3D Mechanical Flip Animation (Chapter Badge + Cassette Bay rotate together!) */
-  .flip-out-next { animation: flipOutNext 0.19s cubic-bezier(0.4, 0, 1, 1) forwards; }
-  .flip-in-next  { animation: flipInNext  0.26s var(--ease-spring) forwards; }
-  .flip-out-prev { animation: flipOutPrev 0.19s cubic-bezier(0.4, 0, 1, 1) forwards; }
-  .flip-in-prev  { animation: flipInPrev  0.26s var(--ease-spring) forwards; }
-
-  @keyframes flipOutNext {
-    from { transform: rotateY(0deg) scale(1); opacity: 1; }
-    to   { transform: rotateY(-88deg) scale(0.95); opacity: 0.25; }
+  /* Subtle edge shading on adjacent faces while the N-prism is rotating */
+  .is-rotating .prism-face:not(.active-face) {
+    filter: brightness(0.88);
   }
-  @keyframes flipInNext {
-    from { transform: rotateY(88deg) scale(0.95); opacity: 0.25; }
-    to   { transform: rotateY(0deg) scale(1); opacity: 1; }
-  }
-  @keyframes flipOutPrev {
-    from { transform: rotateY(0deg) scale(1); opacity: 1; }
-    to   { transform: rotateY(88deg) scale(0.95); opacity: 0.25; }
-  }
-  @keyframes flipInPrev {
-    from { transform: rotateY(-88deg) scale(0.95); opacity: 0.25; }
-    to   { transform: rotateY(0deg) scale(1); opacity: 1; }
+  html[data-theme="dark"] .is-rotating .prism-face:not(.active-face) {
+    filter: brightness(0.75);
   }
 
   /* Bottom-left: Transport Keys (Prev / Play-Pause / Next) + Circular Speed Dial */
@@ -568,6 +575,7 @@
     }
     .console-shell { grid-template-columns: clamp(192px, 27vw, 244px) minmax(0, 1fr); gap: 9px; }
     .left-deck { gap: 7px; }
+    .chapter-stage { min-height: 54px; }
     .chapter-badge { min-height: 54px; padding: 6px 10px; }
     .ch-code { font-size: 21px; }
     .ch-meta { font-size: 9.5px; }
@@ -626,14 +634,10 @@
   <section class="console-shell" aria-label="SyllaBurn Cassette Console">
     <!-- LEFT CONTROL DECK -->
     <aside class="left-deck">
-      <!-- TOP-LEFT: CHAPTER WIDGET + 3 SHOULDER MICRO-BUTTONS (+ THEME TOGGLE) -->
+      <!-- TOP-LEFT: N-SIDED 3D PRISM CHAPTER WIDGET + SHOULDER MICRO-BUTTONS -->
       <div class="chapter-row">
-        <div class="chapter-stage">
-          <div class="chapter-badge" id="chapter-badge">
-            <span class="chapter-accent-bar"></span>
-            <div class="ch-code" id="ch-code">WPO 1</div>
-            <div class="ch-meta" id="ch-meta">4 CASSETTES</div>
-          </div>
+        <div class="chapter-stage" id="chapter-stage">
+          <div class="prism-drum" id="chapter-drum"></div>
         </div>
         <div class="shoulder-cluster">
           <button class="micro-btn" id="btn-prev-ch" title="Vorige hoofdstuk" aria-label="Previous chapter">◀</button>
@@ -643,9 +647,9 @@
         </div>
       </div>
 
-      <!-- MIDDLE-LEFT: CLICK-IN CASSETTES PER SUBCHAPTER -->
-      <div class="cassette-stage">
-        <div class="cassette-bay" id="cassette-bay" role="listbox" aria-label="Subchapter cassettes"></div>
+      <!-- MIDDLE-LEFT: N-SIDED 3D PRISM CASSETTE DECK -->
+      <div class="cassette-stage" id="cassette-stage">
+        <div class="prism-drum" id="cassette-drum" role="listbox" aria-label="Subchapter cassettes"></div>
       </div>
 
       <!-- BOTTOM-LEFT: TRANSPORT KEYS + CIRCULAR SPEED DIAL -->
@@ -726,6 +730,7 @@ __GSAP_JS_BUNDLE__
 
   const state = {
     chapterIdx: 0,
+    rotStep: 0, // cumulative step so wrapping N-1 -> 0 spins smoothly forward on the N-prism!
     discIdx: -1,
     playingChapterIdx: -1,
     playingDiscIdx: -1,
@@ -738,10 +743,10 @@ __GSAP_JS_BUNDLE__
     theme: localStorage.getItem('syllaburn_theme') || 'light',
   };
 
-  const badgeEl = document.getElementById('chapter-badge');
-  const chCodeEl = document.getElementById('ch-code');
-  const chMetaEl = document.getElementById('ch-meta');
-  const bayEl = document.getElementById('cassette-bay');
+  const chapterStage = document.getElementById('chapter-stage');
+  const chapterDrum = document.getElementById('chapter-drum');
+  const cassetteStage = document.getElementById('cassette-stage');
+  const cassetteDrum = document.getElementById('cassette-drum');
   const videoEl = document.getElementById('act-video');
   const iframeEl = document.getElementById('act-iframe');
   const idleEl = document.getElementById('screen-idle');
@@ -752,6 +757,17 @@ __GSAP_JS_BUNDLE__
   const sbNow = document.getElementById('sb-now');
   const sbFill = document.getElementById('sb-fill');
   const sbTime = document.getElementById('sb-time');
+
+  const N_CH = Math.max(1, TOWERS.length);
+  const ANGLE_STEP = N_CH > 1 ? (360 / N_CH) : 0; // 2->180° flip, 3->120° triangle, 4->90° cube, 5->72° pentagon, 6->60° hexagon...
+  const chFaces = [];
+  const bayFaces = [];
+
+  function calcApothem(widthPx) {
+    if (N_CH <= 1) return 0;
+    if (N_CH === 2) return 3; // crisp 2-sided mechanical flip card
+    return Math.round((widthPx / 2) / Math.tan(Math.PI / N_CH));
+  }
 
   function applyTheme(t) {
     state.theme = t === 'dark' ? 'dark' : 'light';
@@ -767,74 +783,142 @@ __GSAP_JS_BUNDLE__
     document.documentElement.style.setProperty('--ch-accent', hex || '#E5B84B');
   }
 
-  function renderChapterWidgets(cIdx) {
-    const ch = TOWERS[cIdx];
-    if (!ch) return;
-    setAccent(ch.accent);
-    chCodeEl.textContent = ch.code || `CH ${cIdx + 1}`;
-    chMetaEl.textContent = `${ch.discs.length} CASSETTES · ${fmt(ch.total_duration_s)}`;
-    document.getElementById('idle-title').textContent = SHELF.courseTitle || ch.title;
+  // Build all N faces of BOTH 3D prisms once (real triangular / square / pentagonal / hexagonal... geometry!)
+  function buildPrisms() {
+    chapterDrum.innerHTML = '';
+    cassetteDrum.innerHTML = '';
+    chFaces.length = 0;
+    bayFaces.length = 0;
 
-    bayEl.innerHTML = '';
-    ch.discs.forEach((disc, dIdx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cassette';
-      btn.setAttribute('role', 'option');
-      const isSeated = (cIdx === state.playingChapterIdx && dIdx === state.playingDiscIdx);
-      if (isSeated) btn.classList.add('seated');
-      if (isSeated && state.isPlaying) btn.classList.add('playing');
-      btn.innerHTML = `
-        <div class="cas-info">
-          <div class="cas-top"><span>#${String(disc.discNumber).padStart(2, '0')}</span><span>·</span><span>${fmt(disc.duration_s)}</span></div>
-          <div class="cas-title">${disc.title}</div>
-        </div>
-        <div class="cas-reels" aria-hidden="true"><span class="reel-dot"></span><span class="reel-dot"></span></div>
+    TOWERS.forEach((ch, cIdx) => {
+      // 1. Chapter Badge Face
+      const cf = document.createElement('div');
+      cf.className = 'chapter-badge prism-face';
+      cf.style.setProperty('--ch-accent', ch.accent || '#E5B84B');
+      cf.innerHTML = `
+        <span class="chapter-accent-bar"></span>
+        <div class="ch-code">${ch.code || ('CH ' + (cIdx + 1))}</div>
+        <div class="ch-meta">${ch.discs.length} CASSETTES · ${fmt(ch.total_duration_s)}</div>
       `;
-      btn.onclick = () => selectAndPlayCassette(cIdx, dIdx);
-      bayEl.appendChild(btn);
+      chapterDrum.appendChild(cf);
+      chFaces.push(cf);
+
+      // 2. Cassette Bay Face
+      const bf = document.createElement('div');
+      bf.className = 'cassette-bay prism-face';
+      bf.style.setProperty('--ch-accent', ch.accent || '#E5B84B');
+      ch.discs.forEach((disc, dIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cassette';
+        btn.setAttribute('role', 'option');
+        btn.dataset.cIdx = String(cIdx);
+        btn.dataset.dIdx = String(dIdx);
+        btn.innerHTML = `
+          <div class="cas-info">
+            <div class="cas-top"><span>#${String(disc.discNumber).padStart(2, '0')}</span><span>·</span><span>${fmt(disc.duration_s)}</span></div>
+            <div class="cas-title">${disc.title}</div>
+          </div>
+          <div class="cas-reels" aria-hidden="true"><span class="reel-dot"></span><span class="reel-dot"></span></div>
+        `;
+        btn.onclick = () => selectAndPlayCassette(cIdx, dIdx);
+        bf.appendChild(btn);
+      });
+      cassetteDrum.appendChild(bf);
+      bayFaces.push(bf);
+    });
+
+    if (TOWERS.length) {
+      document.getElementById('idle-title').textContent = SHELF.courseTitle || TOWERS[0].title;
+    }
+    layoutPrisms(true);
+    syncActivePrismFaces();
+  }
+
+  function layoutPrisms(instant = false) {
+    const chR = calcApothem(chapterStage.clientWidth || 180);
+    const bayR = calcApothem(cassetteStage.clientWidth || 260);
+    chFaces.forEach((f, idx) => {
+      f.style.transform = `rotateY(${idx * ANGLE_STEP}deg) translateZ(${chR}px)`;
+    });
+    bayFaces.forEach((f, idx) => {
+      f.style.transform = `rotateY(${idx * ANGLE_STEP}deg) translateZ(${bayR}px)`;
+    });
+    positionDrums(instant);
+  }
+
+  function positionDrums(instant = false) {
+    const chR = calcApothem(chapterStage.clientWidth || 180);
+    const bayR = calcApothem(cassetteStage.clientWidth || 260);
+    const rotY = -(state.rotStep * ANGLE_STEP);
+    if (instant) {
+      chapterDrum.classList.add('instant');
+      cassetteDrum.classList.add('instant');
+    } else {
+      chapterDrum.classList.remove('instant');
+      cassetteDrum.classList.remove('instant');
+    }
+    chapterDrum.style.transform = `translateZ(${-chR}px) rotateY(${rotY}deg)`;
+    cassetteDrum.style.transform = `translateZ(${-bayR}px) rotateY(${rotY}deg)`;
+    if (instant) {
+      void chapterDrum.offsetWidth; // flush layout
+      chapterDrum.classList.remove('instant');
+      cassetteDrum.classList.remove('instant');
+    }
+  }
+
+  function syncActivePrismFaces(extraVisibleIdx = -1) {
+    const ch = TOWERS[state.chapterIdx];
+    if (ch) setAccent(ch.accent);
+    chFaces.forEach((f, i) => {
+      f.classList.toggle('active-face', i === state.chapterIdx);
+      f.classList.toggle('visible-during-spin', i === state.chapterIdx || i === extraVisibleIdx);
+    });
+    bayFaces.forEach((f, i) => {
+      f.classList.toggle('active-face', i === state.chapterIdx);
+      f.classList.toggle('visible-during-spin', i === state.chapterIdx || i === extraVisibleIdx);
     });
   }
 
   function syncSeatedClasses() {
-    const btns = bayEl.querySelectorAll('.cassette');
-    btns.forEach((btn, idx) => {
-      const seated = (state.chapterIdx === state.playingChapterIdx && idx === state.playingDiscIdx);
-      btn.classList.toggle('seated', seated);
-      btn.classList.toggle('playing', seated && state.isPlaying);
+    bayFaces.forEach((face, cIdx) => {
+      face.querySelectorAll('.cassette').forEach((btn, dIdx) => {
+        const seated = (cIdx === state.playingChapterIdx && dIdx === state.playingDiscIdx);
+        btn.classList.toggle('seated', seated);
+        btn.classList.toggle('playing', seated && state.isPlaying);
+      });
     });
     btnPlay.textContent = state.isPlaying ? '❚❚' : '▶';
   }
 
-  // Synchronized Dual-Widget 3D Flip when switching chapters (exact user sketch spec!)
+  // Synchronized Dual N-Prism 3D Rotation (2=card, 3=triangle, 4=cube, 5=pentagon, 6=hexagon...)
+  // At rest, non-active faces hide cleanly so only the crisp flush front face is seen!
+  let spinTimer = null;
   function switchChapter(delta) {
-    if (!TOWERS.length || state.flipping) return;
-    const nextIdx = (state.chapterIdx + delta + TOWERS.length) % TOWERS.length;
-    if (nextIdx === state.chapterIdx) return;
-    state.flipping = true;
+    if (N_CH <= 1) return;
+    const prevIdx = state.chapterIdx;
+    const nextIdx = (state.chapterIdx + delta + N_CH) % N_CH;
+    if (nextIdx === prevIdx) return;
+
     playClick('flip');
+    state.chapterIdx = nextIdx;
+    state.rotStep += delta;
 
-    const outCls = delta > 0 ? 'flip-out-next' : 'flip-out-prev';
-    const inCls  = delta > 0 ? 'flip-in-next'  : 'flip-in-prev';
-    badgeEl.classList.remove('flip-out-next', 'flip-in-next', 'flip-out-prev', 'flip-in-prev');
-    bayEl.classList.remove('flip-out-next', 'flip-in-next', 'flip-out-prev', 'flip-in-prev');
-    badgeEl.classList.add(outCls);
-    bayEl.classList.add(outCls);
+    // Reveal outgoing + incoming + neighboring prism faces during the physical rotation
+    chapterStage.classList.add('is-rotating');
+    cassetteStage.classList.add('is-rotating');
+    syncActivePrismFaces(prevIdx);
+    positionDrums(false);
 
-    setTimeout(() => {
-      state.chapterIdx = nextIdx;
-      renderChapterWidgets(nextIdx);
-      badgeEl.classList.remove(outCls);
-      bayEl.classList.remove(outCls);
-      badgeEl.classList.add(inCls);
-      bayEl.classList.add(inCls);
-      setTimeout(() => {
-        badgeEl.classList.remove(inCls);
-        bayEl.classList.remove(inCls);
-        state.flipping = false;
-      }, 270);
-    }, 185);
+    if (spinTimer) clearTimeout(spinTimer);
+    spinTimer = setTimeout(() => {
+      chapterStage.classList.remove('is-rotating');
+      cassetteStage.classList.remove('is-rotating');
+      syncActivePrismFaces(-1);
+    }, 540);
   }
+
+  window.addEventListener('resize', () => layoutPrisms(true));
 
   function buildEmbeddedActHtml(disc) {
     const emb = disc && disc.embeddedAct;
@@ -875,8 +959,12 @@ __GSAP_JS_BUNDLE__
     playClick('cassette');
 
     if (cIdx !== state.chapterIdx) {
+      const diff = (cIdx - state.chapterIdx + N_CH) % N_CH;
+      const shortest = diff <= N_CH / 2 ? diff : diff - N_CH;
       state.chapterIdx = cIdx;
-      renderChapterWidgets(cIdx);
+      state.rotStep += shortest;
+      syncActivePrismFaces(-1);
+      positionDrums(false);
     }
     state.playingChapterIdx = cIdx;
     state.playingDiscIdx = dIdx;
@@ -1071,8 +1159,8 @@ __GSAP_JS_BUNDLE__
     });
   }
 
-  // Initial render
-  if (TOWERS.length) renderChapterWidgets(0);
+  // Initial render of N-sided 3D prisms
+  if (TOWERS.length) buildPrisms();
 
   // Unified verification API (compatible with all QA scripts!)
   window.__CD_SHELF_API__ = {
@@ -1080,6 +1168,8 @@ __GSAP_JS_BUNDLE__
     switchChapter,
     setTheme: applyTheme,
     cycleSpeed: () => btnSpeed.click(),
+    getActiveCode: () => (TOWERS[state.chapterIdx] && TOWERS[state.chapterIdx].code) || '',
+    getPrismSides: () => N_CH,
     getCounts: () => ({ towers: TOWERS.length, discs: TOWERS.reduce((s, t) => s + t.discs.length, 0) }),
   };
 })();
