@@ -29,8 +29,8 @@
 Requires Python 3.10+.
 
 ```bash
-git clone https://github.com/LESISTIUS-MH/SyllaBurn.git
-cd SyllaBurn
+git clone https://github.com/LESISTIUS-MH/SyllaCette-SP.git
+cd SyllaCette-SP
 pip install -e .
 python -m playwright install chromium   # required for visual QA and 1080p MP4 export
 ```
@@ -53,7 +53,7 @@ GEMINI_API_KEY=your_api_key_here
 
 ## CLI Usage
 
-`syllacette`, `syllaburn`, and `chapter-explained` all invoke the CLI.
+`syllacette` and `chapter-explained` both invoke the CLI.
 
 ### 1. Ingest a source document
 

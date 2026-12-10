@@ -1,10 +1,10 @@
-# Contributing to SyllaBurn
+# Contributing to SyllaCette SP
 
 ## Development Setup
 
 ```bash
-git clone https://github.com/LESISTIUS-MH/SyllaBurn.git
-cd SyllaBurn
+git clone https://github.com/LESISTIUS-MH/SyllaCette-SP.git
+cd SyllaCette-SP
 pip install -e ".[dev]"
 ```
 
@@ -23,5 +23,5 @@ pytest
 ## Pull Request Guidelines
 
 - Keep changes focused and course/language-agnostic.
-- Do not commit generated media (`output/`, `.mp4`, `.wav`, `.mp3`), local caches (`assets_cache/`), or personal course files (`examples/`).
+- Do not commit generated media (`output/`, `.mp4`, `.wav`, `.mp3`), local caches (`assets_cache/`), secrets (`.env`), or personal course files (`examples/`, `transcripts/`, `opnames*/`).
 - Ensure `pytest` passes before opening a pull request.
