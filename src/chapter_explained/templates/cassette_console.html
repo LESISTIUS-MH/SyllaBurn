@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="nl" data-theme="light">
+<html lang="nl" data-theme="indigo">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="theme-color" content="#E2E5EC" id="meta-theme-color" />
+<meta name="theme-color" content="#000000" id="meta-theme-color" />
 <!-- __PWA_HEAD__ -->
 <title>SyllaCette SP — Tactile Cassette Console</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Oswald:wght@600;700&display=swap');
 
   /* =========================================================
-     THEME TOKENS — APPLE SILVER (DEFAULT) + SPACE BLACK DARK
+     AUTHENTIC GAME BOY ADVANCE / GBA SP SHELL COLORWAYS (11)
      ========================================================= */
   /* Layout & geometry tokens (outside theme selector so @media overrides cleanly!) */
   :root {
@@ -24,90 +24,391 @@
     --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* 1. INDIGO (Iconic GBA Launch Purple-Blue) */
   :root,
-  html[data-theme="light"] {
-    --page-bg: #CFD4DE;
-    --chassis-bg: linear-gradient(155deg, #F3F5F8 0%, #E3E7EE 52%, #D5DBE4 100%);
-    --chassis-border: rgba(255, 255, 255, 0.85);
-    --chassis-shadow: 0 28px 70px rgba(15, 23, 42, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.96), inset 0 -2px 4px rgba(15, 23, 42, 0.12);
-
-    --well-bg: #D1D7E1;
-    --well-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.85);
-
-    --badge-bg: linear-gradient(175deg, #FFFFFF 0%, #F1F4F8 58%, #E3E8F0 100%);
-    --badge-border: rgba(15, 23, 42, 0.14);
-    --badge-skirt: #B6BFCD;
-    --badge-shadow: 0 5px 0 #B6BFCD, 0 11px 20px rgba(15, 23, 42, 0.16), inset 0 2px 0 rgba(255, 255, 255, 1);
-
-    --key-bg: linear-gradient(180deg, #FFFFFF 0%, #F0F3F8 55%, #E1E6EF 100%);
-    --key-bg-hover: linear-gradient(180deg, #FFFFFF 0%, #F7F9FC 55%, #E8ECF3 100%);
-    --key-bg-active: linear-gradient(180deg, #DDE2EC 0%, #E7EBF2 100%);
-    --key-border: rgba(15, 23, 42, 0.14);
-    --key-skirt: #B2BBC9;
-    --key-shadow: 0 4px 0 #B2BBC9, 0 8px 14px rgba(15, 23, 42, 0.15), inset 0 2px 0 rgba(255, 255, 255, 0.98);
-
-    --cassette-bg: linear-gradient(180deg, #FFFFFF 0%, #F2F4F9 55%, #E4E9F1 100%);
-    --cassette-hover: linear-gradient(180deg, #FFFFFF 0%, #F8FAFD 55%, #EBEEF5 100%);
-    --cassette-border: rgba(15, 23, 42, 0.13);
-    --cassette-shadow: 0 4px 0 #B4BDCB, 0 8px 14px rgba(15, 23, 42, 0.13), inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
-    --cassette-seated-bg: linear-gradient(180deg, #C1CAD8 0%, #CFD7E4 100%);
-    --cassette-seated-ink: #0F172A;
-    --cassette-seated-shadow: inset 0 3px 9px rgba(15, 23, 42, 0.30), inset 0 1px 2px rgba(15, 23, 42, 0.22), 0 1px 0 rgba(255, 255, 255, 0.85);
-
-    --ink: #131722;
-    --ink-dim: #5C6577;
-    --ink-muted: #7C8598;
-
-    --screen-bezel: #0B0E14;
-    --screen-rim: rgba(255, 255, 255, 0.72);
+  html[data-theme="indigo"] {
+    --page-bg: #1B173D;
+    --chassis-bg: linear-gradient(155deg, #5A51B3 0%, #443B96 52%, #312975 100%);
+    --chassis-border: rgba(255, 255, 255, 0.24);
+    --chassis-shadow: 0 30px 76px rgba(10, 8, 30, 0.58), inset 0 2px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 5px rgba(14, 10, 44, 0.45);
+    --well-bg: #26205E;
+    --well-shadow: inset 0 3px 10px rgba(10, 8, 34, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+    --badge-bg: linear-gradient(175deg, #655CC0 0%, #4B42A1 58%, #3A3284 100%);
+    --badge-border: rgba(255, 255, 255, 0.22);
+    --badge-skirt: #221C58;
+    --badge-shadow: 0 5px 0 #221C58, 0 12px 22px rgba(10, 8, 34, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.28);
+    --key-bg: linear-gradient(180deg, #E7EAF1 0%, #D4D9E4 58%, #C0C7D6 100%);
+    --key-bg-hover: linear-gradient(180deg, #F3F5FA 0%, #E0E4EE 58%, #CCD2DF 100%);
+    --key-bg-active: linear-gradient(180deg, #B5BDCD 0%, #C6CDD9 100%);
+    --key-border: rgba(20, 16, 56, 0.22);
+    --key-skirt: #8890A4;
+    --key-shadow: 0 4px 0 #8890A4, 0 8px 14px rgba(10, 8, 34, 0.36), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    --key-ink: #222636;
+    --cassette-bg: linear-gradient(180deg, #544BAE 0%, #413991 58%, #342C7A 100%);
+    --cassette-hover: linear-gradient(180deg, #6057BC 0%, #4B42A1 58%, #3C3488 100%);
+    --cassette-border: rgba(255, 255, 255, 0.18);
+    --cassette-shadow: 0 4px 0 #1F1952, 0 8px 14px rgba(10, 8, 34, 0.38), inset 0 1.5px 0 rgba(255, 255, 255, 0.22);
+    --cassette-seated-bg: linear-gradient(180deg, #211B55 0%, #2B2469 100%);
+    --cassette-seated-ink: #F5F6FF;
+    --cassette-seated-shadow: inset 0 4px 12px rgba(8, 6, 28, 0.72), inset 0 1px 2px rgba(8, 6, 28, 0.55), 0 1px 0 rgba(255, 255, 255, 0.12);
+    --ink: #F5F6FF;
+    --ink-dim: #C7C5EE;
+    --ink-muted: #9D9BD2;
+    --screen-bezel: #090A10;
+    --screen-rim: rgba(255, 255, 255, 0.22);
+    --swatch-color: #4D44A3;
   }
 
+  /* 2. ARCTIC (Bright Pearl White + Light Grey Buttons) */
+  html[data-theme="arctic"],
+  html[data-theme="light"] {
+    --page-bg: #D5DAE4;
+    --chassis-bg: linear-gradient(155deg, #FCFDFF 0%, #EFF2F7 52%, #E1E6EF 100%);
+    --chassis-border: rgba(255, 255, 255, 0.94);
+    --chassis-shadow: 0 28px 70px rgba(15, 23, 42, 0.20), inset 0 2px 0 rgba(255, 255, 255, 1), inset 0 -2px 4px rgba(15, 23, 42, 0.10);
+    --well-bg: #D7DCE6;
+    --well-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.15), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+    --badge-bg: linear-gradient(175deg, #FFFFFF 0%, #F4F6FA 58%, #E6EAF2 100%);
+    --badge-border: rgba(15, 23, 42, 0.12);
+    --badge-skirt: #B9C1CF;
+    --badge-shadow: 0 5px 0 #B9C1CF, 0 11px 20px rgba(15, 23, 42, 0.14), inset 0 2px 0 #FFFFFF;
+    --key-bg: linear-gradient(180deg, #E9ECF3 0%, #D9DEE9 58%, #C8CFDD 100%);
+    --key-bg-hover: linear-gradient(180deg, #F3F5FA 0%, #E3E7F0 58%, #D2D8E4 100%);
+    --key-bg-active: linear-gradient(180deg, #BEC6D6 0%, #CED5E2 100%);
+    --key-border: rgba(15, 23, 42, 0.14);
+    --key-skirt: #9EA7B8;
+    --key-shadow: 0 4px 0 #9EA7B8, 0 8px 14px rgba(15, 23, 42, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    --key-ink: #1C212E;
+    --cassette-bg: linear-gradient(180deg, #FFFFFF 0%, #F4F6FA 55%, #E7ECF3 100%);
+    --cassette-hover: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 55%, #EEF1F7 100%);
+    --cassette-border: rgba(15, 23, 42, 0.12);
+    --cassette-shadow: 0 4px 0 #B6BECD, 0 8px 14px rgba(15, 23, 42, 0.12), inset 0 1.5px 0 #FFFFFF;
+    --cassette-seated-bg: linear-gradient(180deg, #C3CCD9 0%, #D1D9E5 100%);
+    --cassette-seated-ink: #0F172A;
+    --cassette-seated-shadow: inset 0 3px 9px rgba(15, 23, 42, 0.28), inset 0 1px 2px rgba(15, 23, 42, 0.20), 0 1px 0 rgba(255, 255, 255, 0.9);
+    --ink: #131722;
+    --ink-dim: #5A6376;
+    --ink-muted: #7B8599;
+    --screen-bezel: #1A1E28;
+    --screen-rim: rgba(255, 255, 255, 0.82);
+    --swatch-color: #F4F6FA;
+  }
+
+  /* 3. GLACIER (Translucent Milky Ice Blue) */
+  html[data-theme="glacier"] {
+    --page-bg: #88AFCB;
+    --chassis-bg: radial-gradient(circle at 22% 18%, rgba(255,255,255,0.48) 0%, transparent 48%), linear-gradient(155deg, #D5E8F7 0%, #B4D3EA 52%, #92B9D9 100%);
+    --chassis-border: rgba(255, 255, 255, 0.72);
+    --chassis-shadow: 0 28px 70px rgba(18, 46, 74, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -3px 8px rgba(45, 92, 134, 0.22);
+    --well-bg: rgba(124, 165, 199, 0.62);
+    --well-shadow: inset 0 3px 9px rgba(24, 60, 94, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.72);
+    --badge-bg: linear-gradient(175deg, rgba(244, 250, 255, 0.90) 0%, rgba(213, 232, 247, 0.84) 58%, rgba(187, 214, 236, 0.86) 100%);
+    --badge-border: rgba(255, 255, 255, 0.75);
+    --badge-skirt: #789FBE;
+    --badge-shadow: 0 5px 0 #789FBE, 0 11px 20px rgba(18, 46, 74, 0.20), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+    --key-bg: linear-gradient(180deg, #F0F6FC 0%, #DAE8F4 58%, #C3D7E8 100%);
+    --key-bg-hover: linear-gradient(180deg, #F8FBFF 0%, #E5F0FA 58%, #D0E1F0 100%);
+    --key-bg-active: linear-gradient(180deg, #AEC8DD 0%, #C2D7E8 100%);
+    --key-border: rgba(24, 60, 94, 0.16);
+    --key-skirt: #7CA2C1;
+    --key-shadow: 0 4px 0 #7CA2C1, 0 8px 14px rgba(18, 46, 74, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    --key-ink: #16304A;
+    --cassette-bg: linear-gradient(180deg, rgba(242, 249, 255, 0.88) 0%, rgba(212, 231, 246, 0.84) 58%, rgba(189, 216, 238, 0.86) 100%);
+    --cassette-hover: linear-gradient(180deg, rgba(250, 253, 255, 0.94) 0%, rgba(226, 240, 251, 0.90) 100%);
+    --cassette-border: rgba(255, 255, 255, 0.72);
+    --cassette-shadow: 0 4px 0 #7CA1C0, 0 8px 14px rgba(18, 46, 74, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    --cassette-seated-bg: linear-gradient(180deg, #88B0CE 0%, #9CC0DC 100%);
+    --cassette-seated-ink: #0E2439;
+    --cassette-seated-shadow: inset 0 3px 9px rgba(16, 46, 74, 0.34), inset 0 1px 2px rgba(16, 46, 74, 0.24), 0 1px 0 rgba(255, 255, 255, 0.75);
+    --ink: #122A42;
+    --ink-dim: #33587A;
+    --ink-muted: #4C7396;
+    --screen-bezel: #0B121C;
+    --screen-rim: rgba(255, 255, 255, 0.68);
+    --swatch-color: #A7CBE6;
+  }
+
+  /* 4. FUCHSIA (Translucent Atomic Pink) */
+  html[data-theme="fuchsia"] {
+    --page-bg: #58153E;
+    --chassis-bg: radial-gradient(circle at 20% 15%, rgba(255,190,228,0.34) 0%, transparent 45%), linear-gradient(155deg, #EC5AAA 0%, #CF3589 52%, #A31F68 100%);
+    --chassis-border: rgba(255, 214, 238, 0.42);
+    --chassis-shadow: 0 30px 76px rgba(56, 8, 38, 0.55), inset 0 2px 0 rgba(255, 214, 238, 0.45), inset 0 -3px 7px rgba(72, 10, 46, 0.45);
+    --well-bg: #861855;
+    --well-shadow: inset 0 3px 10px rgba(48, 6, 30, 0.55), inset 0 -1px 0 rgba(255, 190, 228, 0.24);
+    --badge-bg: linear-gradient(175deg, #F06CB4 0%, #D13D8E 58%, #AD2570 100%);
+    --badge-border: rgba(255, 214, 238, 0.36);
+    --badge-skirt: #741248;
+    --badge-shadow: 0 5px 0 #741248, 0 12px 22px rgba(48, 6, 30, 0.42), inset 0 1.5px 0 rgba(255, 224, 242, 0.42);
+    --key-bg: linear-gradient(180deg, #F5EBF1 0%, #E3D3DD 58%, #CEBAC7 100%);
+    --key-bg-hover: linear-gradient(180deg, #FFF5FB 0%, #EFE1EA 58%, #DBC8D4 100%);
+    --key-bg-active: linear-gradient(180deg, #BDA6B5 0%, #CEBAC7 100%);
+    --key-border: rgba(68, 12, 46, 0.22);
+    --key-skirt: #967D8E;
+    --key-shadow: 0 4px 0 #967D8E, 0 8px 14px rgba(48, 6, 30, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    --key-ink: #3B1029;
+    --cassette-bg: linear-gradient(180deg, #E24D9E 0%, #C62E80 58%, #A51E67 100%);
+    --cassette-hover: linear-gradient(180deg, #EE5FAD 0%, #D53B8E 58%, #B42773 100%);
+    --cassette-border: rgba(255, 214, 238, 0.28);
+    --cassette-shadow: 0 4px 0 #6E1144, 0 8px 14px rgba(48, 6, 30, 0.38), inset 0 1.5px 0 rgba(255, 220, 240, 0.32);
+    --cassette-seated-bg: linear-gradient(180deg, #6E1144 0%, #861855 100%);
+    --cassette-seated-ink: #FFF4FA;
+    --cassette-seated-shadow: inset 0 4px 12px rgba(42, 4, 26, 0.72), inset 0 1px 2px rgba(42, 4, 26, 0.55), 0 1px 0 rgba(255, 196, 230, 0.16);
+    --ink: #FFF5FA;
+    --ink-dim: #FBCFE8;
+    --ink-muted: #F5A8D4;
+    --screen-bezel: #0B090E;
+    --screen-rim: rgba(255, 200, 232, 0.32);
+    --swatch-color: #DC4094;
+  }
+
+  /* 5. BLACK / ONYX (Jet Black Stealth) */
+  html[data-theme="black"],
   html[data-theme="dark"] {
     --page-bg: #080A0F;
-    --chassis-bg: linear-gradient(155deg, #242934 0%, #171B24 54%, #11141B 100%);
-    --chassis-border: rgba(255, 255, 255, 0.11);
-    --chassis-shadow: 0 32px 80px rgba(0, 0, 0, 0.65), inset 0 1.5px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 5px rgba(0, 0, 0, 0.55);
-
-    --well-bg: #0E1118;
-    --well-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 255, 255, 0.07);
-
-    --badge-bg: linear-gradient(175deg, #2D3443 0%, #202632 58%, #171B24 100%);
+    --chassis-bg: linear-gradient(155deg, #252A35 0%, #171B24 54%, #10131A 100%);
+    --chassis-border: rgba(255, 255, 255, 0.12);
+    --chassis-shadow: 0 32px 80px rgba(0, 0, 0, 0.68), inset 0 1.5px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 5px rgba(0, 0, 0, 0.55);
+    --well-bg: #0D1017;
+    --well-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.68), inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+    --badge-bg: linear-gradient(175deg, #2E3545 0%, #202632 58%, #161A23 100%);
     --badge-border: rgba(255, 255, 255, 0.14);
-    --badge-skirt: #090B10;
-    --badge-shadow: 0 5px 0 #090B10, 0 12px 24px rgba(0, 0, 0, 0.62), inset 0 1.5px 0 rgba(255, 255, 255, 0.18);
-
+    --badge-skirt: #080A0F;
+    --badge-shadow: 0 5px 0 #080A0F, 0 12px 24px rgba(0, 0, 0, 0.62), inset 0 1.5px 0 rgba(255, 255, 255, 0.18);
     --key-bg: linear-gradient(180deg, #32394A 0%, #242A37 58%, #1B202B 100%);
     --key-bg-hover: linear-gradient(180deg, #3A4256 0%, #2B3242 58%, #212734 100%);
     --key-bg-active: linear-gradient(180deg, #171B24 0%, #1F2430 100%);
     --key-border: rgba(255, 255, 255, 0.14);
     --key-skirt: #07090D;
     --key-shadow: 0 4px 0 #07090D, 0 9px 16px rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.17);
-
+    --key-ink: #F3F5F9;
     --cassette-bg: linear-gradient(180deg, #2C3343 0%, #212734 58%, #181D27 100%);
     --cassette-hover: linear-gradient(180deg, #353D50 0%, #272E3E 58%, #1E2431 100%);
     --cassette-border: rgba(255, 255, 255, 0.12);
     --cassette-shadow: 0 4px 0 #080A0F, 0 8px 14px rgba(0, 0, 0, 0.48), inset 0 1.5px 0 rgba(255, 255, 255, 0.14);
-    --cassette-seated-bg: linear-gradient(180deg, #0B0E14 0%, #121621 100%);
+    --cassette-seated-bg: linear-gradient(180deg, #0A0D13 0%, #121621 100%);
     --cassette-seated-ink: #F3F5F9;
-    --cassette-seated-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.82), inset 0 1px 2px rgba(0, 0, 0, 0.70), 0 1px 0 rgba(255, 255, 255, 0.06);
-
+    --cassette-seated-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.84), inset 0 1px 2px rgba(0, 0, 0, 0.70), 0 1px 0 rgba(255, 255, 255, 0.06);
     --ink: #F3F5F9;
     --ink-dim: #9AA4B6;
     --ink-muted: #768196;
-
     --screen-bezel: #06080D;
     --screen-rim: rgba(255, 255, 255, 0.10);
+    --swatch-color: #1A1E28;
+  }
+
+  /* 6. SPICE (Japan-Exclusive Vibrant Orange) */
+  html[data-theme="spice"] {
+    --page-bg: #5E2105;
+    --chassis-bg: linear-gradient(155deg, #FA791E 0%, #E5600E 52%, #BF4706 100%);
+    --chassis-border: rgba(255, 224, 196, 0.36);
+    --chassis-shadow: 0 30px 76px rgba(52, 18, 2, 0.52), inset 0 2px 0 rgba(255, 224, 194, 0.45), inset 0 -2px 5px rgba(84, 28, 4, 0.42);
+    --well-bg: #9C3804;
+    --well-shadow: inset 0 3px 10px rgba(58, 18, 2, 0.52), inset 0 -1px 0 rgba(255, 210, 174, 0.22);
+    --badge-bg: linear-gradient(175deg, #FF8A34 0%, #E76311 58%, #C44A07 100%);
+    --badge-border: rgba(255, 226, 198, 0.34);
+    --badge-skirt: #822C03;
+    --badge-shadow: 0 5px 0 #822C03, 0 12px 22px rgba(52, 18, 2, 0.40), inset 0 1.5px 0 rgba(255, 232, 206, 0.42);
+    --key-bg: linear-gradient(180deg, #ECEEF3 0%, #D9DDE6 58%, #C4CAD6 100%);
+    --key-bg-hover: linear-gradient(180deg, #F6F7FA 0%, #E5E8F0 58%, #D0D5E0 100%);
+    --key-bg-active: linear-gradient(180deg, #B5BCC9 0%, #C6CCD8 100%);
+    --key-border: rgba(78, 28, 4, 0.22);
+    --key-skirt: #8B93A4;
+    --key-shadow: 0 4px 0 #8B93A4, 0 8px 14px rgba(52, 18, 2, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.94);
+    --key-ink: #2A1910;
+    --cassette-bg: linear-gradient(180deg, #F06F1A 0%, #D6550B 58%, #B74206 100%);
+    --cassette-hover: linear-gradient(180deg, #FA7E28 0%, #E36114 58%, #C54B09 100%);
+    --cassette-border: rgba(255, 226, 198, 0.28);
+    --cassette-shadow: 0 4px 0 #7E2A03, 0 8px 14px rgba(52, 18, 2, 0.36), inset 0 1.5px 0 rgba(255, 228, 202, 0.34);
+    --cassette-seated-bg: linear-gradient(180deg, #7A2903 0%, #963405 100%);
+    --cassette-seated-ink: #FFF7F0;
+    --cassette-seated-shadow: inset 0 4px 12px rgba(48, 14, 0, 0.72), inset 0 1px 2px rgba(48, 14, 0, 0.55), 0 1px 0 rgba(255, 210, 174, 0.16);
+    --ink: #FFF8F2;
+    --ink-dim: #FFE0C7;
+    --ink-muted: #FBBF94;
+    --screen-bezel: #0B0A0C;
+    --screen-rim: rgba(255, 224, 196, 0.28);
+    --swatch-color: #ED6612;
+  }
+
+  /* 7. PLATINUM (Brushed Metallic Silver Limited Edition) */
+  html[data-theme="platinum"] {
+    --page-bg: #8E97A6;
+    --chassis-bg: linear-gradient(135deg, #ECEFF4 0%, #CBD1DC 38%, #DFE3EB 62%, #AEB6C5 100%);
+    --chassis-border: rgba(255, 255, 255, 0.85);
+    --chassis-shadow: 0 28px 70px rgba(15, 23, 42, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.94), inset 0 -2px 5px rgba(30, 41, 59, 0.22);
+    --well-bg: #A7B0BF;
+    --well-shadow: inset 0 3px 8px rgba(15, 23, 42, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.78);
+    --badge-bg: linear-gradient(165deg, #F5F7FA 0%, #D8DEE8 54%, #BFC7D5 100%);
+    --badge-border: rgba(30, 41, 59, 0.18);
+    --badge-skirt: #8A93A4;
+    --badge-shadow: 0 5px 0 #8A93A4, 0 11px 20px rgba(15, 23, 42, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.94);
+    --key-bg: linear-gradient(180deg, #525967 0%, #3E4450 58%, #2E333D 100%);
+    --key-bg-hover: linear-gradient(180deg, #5F6777 0%, #49505F 58%, #383E4A 100%);
+    --key-bg-active: linear-gradient(180deg, #282C35 0%, #343944 100%);
+    --key-border: rgba(15, 23, 42, 0.26);
+    --key-skirt: #1B1F27;
+    --key-shadow: 0 4px 0 #1B1F27, 0 8px 14px rgba(15, 23, 42, 0.24), inset 0 1.5px 0 rgba(255, 255, 255, 0.28);
+    --key-ink: #F1F5F9;
+    --cassette-bg: linear-gradient(180deg, #EFF2F7 0%, #D5DCE6 58%, #C0C8D6 100%);
+    --cassette-hover: linear-gradient(180deg, #F8FAFC 0%, #E2E7F0 58%, #CCD3DF 100%);
+    --cassette-border: rgba(30, 41, 59, 0.16);
+    --cassette-shadow: 0 4px 0 #8C95A6, 0 8px 14px rgba(15, 23, 42, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.94);
+    --cassette-seated-bg: linear-gradient(180deg, #98A2B3 0%, #ABB4C3 100%);
+    --cassette-seated-ink: #0F172A;
+    --cassette-seated-shadow: inset 0 3px 9px rgba(15, 23, 42, 0.34), inset 0 1px 2px rgba(15, 23, 42, 0.24), 0 1px 0 rgba(255, 255, 255, 0.78);
+    --ink: #141821;
+    --ink-dim: #424B5D;
+    --ink-muted: #5F697D;
+    --screen-bezel: #090C12;
+    --screen-rim: rgba(255, 255, 255, 0.72);
+    --swatch-color: #C5CCD8;
+  }
+
+  /* 8. GOLD (Japan Limited Edition Metallic Champagne Gold) */
+  html[data-theme="gold"] {
+    --page-bg: #584619;
+    --chassis-bg: linear-gradient(135deg, #F2DB94 0%, #D6B458 40%, #E8CE7F 64%, #B58F32 100%);
+    --chassis-border: rgba(255, 246, 212, 0.65);
+    --chassis-shadow: 0 30px 76px rgba(42, 30, 6, 0.48), inset 0 2px 0 rgba(255, 246, 210, 0.85), inset 0 -2px 5px rgba(74, 54, 10, 0.38);
+    --well-bg: #A4802A;
+    --well-shadow: inset 0 3px 9px rgba(54, 38, 6, 0.44), inset 0 -1px 0 rgba(255, 240, 190, 0.55);
+    --badge-bg: linear-gradient(165deg, #F7E4A6 0%, #DFBD62 56%, #C39D3E 100%);
+    --badge-border: rgba(74, 54, 10, 0.22);
+    --badge-skirt: #87671D;
+    --badge-shadow: 0 5px 0 #87671D, 0 11px 20px rgba(42, 30, 6, 0.32), inset 0 2px 0 rgba(255, 248, 218, 0.82);
+    --key-bg: linear-gradient(180deg, #3A3429 0%, #29241C 58%, #1D1A14 100%);
+    --key-bg-hover: linear-gradient(180deg, #484134 0%, #342E24 58%, #26221A 100%);
+    --key-bg-active: linear-gradient(180deg, #191610 0%, #242018 100%);
+    --key-border: rgba(255, 232, 168, 0.24);
+    --key-skirt: #0F0D09;
+    --key-shadow: 0 4px 0 #0F0D09, 0 8px 14px rgba(42, 30, 6, 0.34), inset 0 1.5px 0 rgba(255, 235, 178, 0.24);
+    --key-ink: #FAF0D1;
+    --cassette-bg: linear-gradient(180deg, #F3DD98 0%, #D9B65A 58%, #C09A3C 100%);
+    --cassette-hover: linear-gradient(180deg, #FAE8B0 0%, #E4C36A 58%, #CCA647 100%);
+    --cassette-border: rgba(74, 54, 10, 0.20);
+    --cassette-shadow: 0 4px 0 #84641B, 0 8px 14px rgba(42, 30, 6, 0.26), inset 0 1.5px 0 rgba(255, 248, 218, 0.78);
+    --cassette-seated-bg: linear-gradient(180deg, #987422 0%, #AE882E 100%);
+    --cassette-seated-ink: #1D1606;
+    --cassette-seated-shadow: inset 0 3px 9px rgba(46, 32, 4, 0.45), inset 0 1px 2px rgba(46, 32, 4, 0.32), 0 1px 0 rgba(255, 240, 190, 0.55);
+    --ink: #221A07;
+    --ink-dim: #544114;
+    --ink-muted: #6E561D;
+    --screen-bezel: #0B0A08;
+    --screen-rim: rgba(255, 242, 196, 0.58);
+    --swatch-color: #D9B75A;
+  }
+
+  /* 9. MIDNIGHT BLUE (Toys 'R' Us Japan Translucent Deep Sapphire) */
+  html[data-theme="midnight"] {
+    --page-bg: #071029;
+    --chassis-bg: radial-gradient(circle at 22% 16%, rgba(120,175,255,0.22) 0%, transparent 48%), linear-gradient(155deg, #254194 0%, #172B6C 52%, #0D1A48 100%);
+    --chassis-border: rgba(168, 204, 255, 0.28);
+    --chassis-shadow: 0 32px 80px rgba(4, 10, 32, 0.72), inset 0 2px 0 rgba(168, 204, 255, 0.28), inset 0 -2px 6px rgba(4, 10, 34, 0.62);
+    --well-bg: #0B163C;
+    --well-shadow: inset 0 3px 10px rgba(3, 8, 26, 0.72), inset 0 -1px 0 rgba(168, 204, 255, 0.14);
+    --badge-bg: linear-gradient(175deg, #2B4AA3 0%, #1B337D 58%, #112259 100%);
+    --badge-border: rgba(168, 204, 255, 0.24);
+    --badge-skirt: #08102E;
+    --badge-shadow: 0 5px 0 #08102E, 0 12px 24px rgba(4, 10, 32, 0.58), inset 0 1.5px 0 rgba(180, 212, 255, 0.26);
+    --key-bg: linear-gradient(180deg, #E2E9F5 0%, #CCD6EA 58%, #B4C2DC 100%);
+    --key-bg-hover: linear-gradient(180deg, #EEF3FC 0%, #DAE2F2 58%, #C4D0E6 100%);
+    --key-bg-active: linear-gradient(180deg, #A3B3D0 0%, #B7C4DC 100%);
+    --key-border: rgba(10, 22, 62, 0.28);
+    --key-skirt: #7688AA;
+    --key-shadow: 0 4px 0 #7688AA, 0 8px 14px rgba(4, 10, 32, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    --key-ink: #10204A;
+    --cassette-bg: linear-gradient(180deg, #233E8F 0%, #182D6E 58%, #101F52 100%);
+    --cassette-hover: linear-gradient(180deg, #2C4BA6 0%, #1F3782 58%, #162966 100%);
+    --cassette-border: rgba(168, 204, 255, 0.20);
+    --cassette-shadow: 0 4px 0 #070F2B, 0 8px 14px rgba(4, 10, 32, 0.48), inset 0 1.5px 0 rgba(176, 210, 255, 0.20);
+    --cassette-seated-bg: linear-gradient(180deg, #091233 0%, #101E4E 100%);
+    --cassette-seated-ink: #EDF4FF;
+    --cassette-seated-shadow: inset 0 4px 12px rgba(2, 6, 22, 0.82), inset 0 1px 2px rgba(2, 6, 22, 0.65), 0 1px 0 rgba(168, 204, 255, 0.12);
+    --ink: #EEF4FF;
+    --ink-dim: #B5CBF5;
+    --ink-muted: #86A6E3;
+    --screen-bezel: #060913;
+    --screen-rim: rgba(168, 204, 255, 0.24);
+    --swatch-color: #1B337D;
+  }
+
+  /* 10. TARGET RED (Target US Exclusive Crimson) */
+  html[data-theme="target_red"] {
+    --page-bg: #4A0A12;
+    --chassis-bg: linear-gradient(155deg, #DF2F42 0%, #BE1D2E 52%, #921220 100%);
+    --chassis-border: rgba(255, 208, 214, 0.32);
+    --chassis-shadow: 0 30px 76px rgba(48, 4, 10, 0.56), inset 0 2px 0 rgba(255, 212, 218, 0.36), inset 0 -2px 5px rgba(68, 6, 14, 0.48);
+    --well-bg: #7A0E1A;
+    --well-shadow: inset 0 3px 10px rgba(44, 4, 10, 0.58), inset 0 -1px 0 rgba(255, 198, 206, 0.18);
+    --badge-bg: linear-gradient(175deg, #E83C4F 0%, #C62133 58%, #9D1524 100%);
+    --badge-border: rgba(255, 212, 218, 0.30);
+    --badge-skirt: #640B15;
+    --badge-shadow: 0 5px 0 #640B15, 0 12px 22px rgba(44, 4, 10, 0.44), inset 0 1.5px 0 rgba(255, 218, 224, 0.36);
+    --key-bg: linear-gradient(180deg, #ECEEF3 0%, #D8DCE6 58%, #C3C9D6 100%);
+    --key-bg-hover: linear-gradient(180deg, #F6F7FA 0%, #E5E8F0 58%, #D0D5E0 100%);
+    --key-bg-active: linear-gradient(180deg, #B5BCC9 0%, #C6CCD8 100%);
+    --key-border: rgba(68, 6, 14, 0.24);
+    --key-skirt: #8B93A4;
+    --key-shadow: 0 4px 0 #8B93A4, 0 8px 14px rgba(44, 4, 10, 0.36), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    --key-ink: #2C1216;
+    --cassette-bg: linear-gradient(180deg, #D22639 0%, #B41A2B 58%, #911220 100%);
+    --cassette-hover: linear-gradient(180deg, #E03346 0%, #C42234 58%, #A21827 100%);
+    --cassette-border: rgba(255, 212, 218, 0.24);
+    --cassette-shadow: 0 4px 0 #600A14, 0 8px 14px rgba(44, 4, 10, 0.40), inset 0 1.5px 0 rgba(255, 216, 222, 0.28);
+    --cassette-seated-bg: linear-gradient(180deg, #5F0A14 0%, #780E1A 100%);
+    --cassette-seated-ink: #FFF5F6;
+    --cassette-seated-shadow: inset 0 4px 12px rgba(38, 2, 8, 0.76), inset 0 1px 2px rgba(38, 2, 8, 0.58), 0 1px 0 rgba(255, 200, 208, 0.14);
+    --ink: #FFF5F6;
+    --ink-dim: #FECDD3;
+    --ink-muted: #FDA4AF;
+    --screen-bezel: #0B080A;
+    --screen-rim: rgba(255, 208, 214, 0.26);
+    --swatch-color: #C81E30;
+  }
+
+  /* 11. TARGET GRAPE (Target US Exclusive Royal Purple) */
+  html[data-theme="grape"] {
+    --page-bg: #24104A;
+    --chassis-bg: linear-gradient(155deg, #7E4ED8 0%, #6334B8 52%, #47218E 100%);
+    --chassis-border: rgba(232, 216, 255, 0.30);
+    --chassis-shadow: 0 30px 76px rgba(20, 6, 48, 0.58), inset 0 2px 0 rgba(232, 216, 255, 0.36), inset 0 -2px 5px rgba(32, 10, 72, 0.48);
+    --well-bg: #3A1978;
+    --well-shadow: inset 0 3px 10px rgba(18, 6, 44, 0.58), inset 0 -1px 0 rgba(224, 204, 255, 0.18);
+    --badge-bg: linear-gradient(175deg, #8A5BE0 0%, #6C3DC2 58%, #51289E 100%);
+    --badge-border: rgba(232, 216, 255, 0.28);
+    --badge-skirt: #2E1362;
+    --badge-shadow: 0 5px 0 #2E1362, 0 12px 22px rgba(18, 6, 44, 0.45), inset 0 1.5px 0 rgba(236, 222, 255, 0.34);
+    --key-bg: linear-gradient(180deg, #EEEBF5 0%, #DCD6E9 58%, #C8C0DA 100%);
+    --key-bg-hover: linear-gradient(180deg, #F7F5FC 0%, #E7E2F2 58%, #D4CDE4 100%);
+    --key-bg-active: linear-gradient(180deg, #B8AFCB 0%, #C8C0DA 100%);
+    --key-border: rgba(34, 12, 74, 0.24);
+    --key-skirt: #8D83A4;
+    --key-shadow: 0 4px 0 #8D83A4, 0 8px 14px rgba(18, 6, 44, 0.36), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    --key-ink: #271547;
+    --cassette-bg: linear-gradient(180deg, #7444CC 0%, #5B2EAD 58%, #46208C 100%);
+    --cassette-hover: linear-gradient(180deg, #8352DA 0%, #693AC0 58%, #52299E 100%);
+    --cassette-border: rgba(232, 216, 255, 0.22);
+    --cassette-shadow: 0 4px 0 #2C125E, 0 8px 14px rgba(18, 6, 44, 0.40), inset 0 1.5px 0 rgba(232, 216, 255, 0.26);
+    --cassette-seated-bg: linear-gradient(180deg, #2D1360 0%, #3C1B7C 100%);
+    --cassette-seated-ink: #F8F5FF;
+    --cassette-seated-shadow: inset 0 4px 12px rgba(14, 4, 36, 0.76), inset 0 1px 2px rgba(14, 4, 36, 0.58), 0 1px 0 rgba(224, 204, 255, 0.14);
+    --ink: #F9F6FF;
+    --ink-dim: #DDD6FE;
+    --ink-muted: #C4B5FD;
+    --screen-bezel: #09080F;
+    --screen-rim: rgba(232, 216, 255, 0.24);
+    --swatch-color: #6B3BC2;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
   html, body {
     width: 100%; height: 100%; height: 100dvh; overflow: hidden;
-    background: var(--page-bg);
+    background: #000000;
     color: var(--ink);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
     user-select: none; -webkit-font-smoothing: antialiased;
-    transition: background 0.28s ease;
   }
 
   /* =========================================================
@@ -270,11 +571,37 @@
     background: var(--key-bg);
     border: 1px solid var(--key-border);
     box-shadow: var(--key-shadow);
-    color: var(--ink);
+    color: var(--key-ink, var(--ink));
     font-size: 14px; font-weight: 700;
     cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform 0.14s var(--ease-spring), box-shadow 0.14s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .shell-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--swatch-color, #4D44A3);
+    border: 2px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1.5px 2px rgba(255, 255, 255, 0.45);
+    display: block;
+    transition: background 0.25s ease;
+  }
+  #shell-toast {
+    position: absolute; top: 14px; left: 50%; transform: translate(-50%, -8px);
+    z-index: 40; pointer-events: none; opacity: 0;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(11, 14, 22, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: #F4F6FB;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: opacity 0.22s ease, transform 0.22s var(--ease-spring);
+  }
+  #shell-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #shell-toast .toast-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--swatch-color, #4D44A3);
+    border: 1px solid rgba(255, 255, 255, 0.75);
   }
   .micro-btn:hover { background: var(--key-bg-hover); }
   .micro-btn:active {
@@ -446,7 +773,7 @@
     background: var(--key-bg);
     border: 1px solid var(--key-border);
     box-shadow: var(--key-shadow);
-    color: var(--ink); font-size: 15px; font-weight: 700;
+    color: var(--key-ink, var(--ink)); font-size: 15px; font-weight: 700;
     cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform 0.12s var(--ease-spring), box-shadow 0.12s ease, background 0.15s ease;
@@ -469,14 +796,14 @@
   }
   .t-key.play-key:hover { filter: brightness(1.06); }
 
-  /* Circular Speed Cycle Button (x1 -> x2 -> x3 -> x0.25 -> x0.50 -> x0.75) */
+  /* Circular Speed Cycle Button (x1 -> x1.25 -> x1.5 -> x2 -> x3 -> x0.25 -> x0.50 -> x0.75) */
   .speed-btn {
     appearance: none; flex-shrink: 0;
     width: 48px; height: 48px; border-radius: 50%;
     background: var(--key-bg);
     border: 1.5px solid var(--key-border);
     box-shadow: var(--key-shadow);
-    color: var(--ink);
+    color: var(--key-ink, var(--ink));
     font-family: 'JetBrains Mono', monospace;
     font-size: 11.5px; font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -505,9 +832,41 @@
     border-radius: calc(var(--r-outer) - var(--pad-shell) + 4px);
     border: 1.5px solid var(--screen-rim);
     box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.85), 0 4px 16px rgba(0, 0, 0, 0.18);
-    padding: 8px;
+    padding: 8px 8px 6px;
     display: flex; flex-direction: column; gap: 6px;
     position: relative; overflow: hidden;
+  }
+
+  /* Authentic Game Boy Advance SP Silkscreen Bezel Chin Wordmark */
+  .bezel-brand-chin {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 3px 0 2px;
+    color: #B4BCCB;
+    user-select: none;
+    pointer-events: none;
+  }
+  .gba-wordmark {
+    width: clamp(168px, 18vw, 232px);
+    height: auto;
+    display: block;
+    overflow: visible;
+    opacity: 0.88;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.85));
+  }
+  .brand-by {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    font-size: 9.5px;
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: #848E9F;
+    line-height: 1.1;
+    white-space: nowrap;
   }
 
   .video-viewport {
@@ -645,6 +1004,9 @@
     .ch-meta { font-size: 8.5px; }
     .shoulder-cluster { grid-template-columns: repeat(2, 32px); grid-template-rows: repeat(2, 32px); gap: 6px; }
     .micro-btn { width: 32px; height: 32px; font-size: 11px; }
+    .bezel-brand-chin { padding: 1px 0 0; gap: 0; }
+    .gba-wordmark { width: 122px; }
+    .brand-by { font-size: 7.5px; }
     .cassette-bay { padding: 6px; gap: 5px; }
     .cassette { padding: 6px 8px 6px 11px; border-radius: 8px; }
     .cas-title { font-size: 11px; -webkit-line-clamp: 1; }
@@ -709,7 +1071,7 @@
           <button class="micro-btn" id="btn-prev-ch" title="Vorige hoofdstuk" aria-label="Previous chapter">◀</button>
           <button class="micro-btn" id="btn-next-ch" title="Volgende hoofdstuk" aria-label="Next chapter">▶</button>
           <button class="micro-btn" id="btn-autoplay" title="Autoplay hoofdstuk" aria-label="Autoplay chapter">⟳</button>
-          <button class="micro-btn" id="btn-theme" title="Light / Space Black mode" aria-label="Toggle theme">☾</button>
+          <button class="micro-btn" id="btn-theme" title="Console kleur wisselen (11 GBA edities)" aria-label="Switch console colorway"><span class="shell-dot"></span></button>
         </div>
       </div>
 
@@ -727,13 +1089,14 @@
           <button class="t-key play-key" id="btn-play" title="Afspelen / Pauze (Space)" aria-label="Play or Pause">▶</button>
           <button class="t-key" id="btn-next" title="Volgende cassette (→)" aria-label="Next">⏭</button>
         </div>
-        <button class="speed-btn" id="btn-speed" title="Afspeelsnelheid (×1, ×2, ×3, ×0.25, ×0.50, ×0.75)" aria-label="Playback speed">×1</button>
+        <button class="speed-btn" id="btn-speed" title="Afspeelsnelheid (×1, ×1.25, ×1.5, ×2, ×3, ×0.25, ×0.50, ×0.75)" aria-label="Playback speed">×1</button>
       </div>
     </aside>
 
     <!-- RIGHT MAIN VIDEO SCREEN -->
     <section class="screen-bezel" aria-label="Video screen">
       <div class="video-viewport">
+        <div id="shell-toast" aria-live="polite"><span class="toast-dot"></span><span id="shell-toast-lbl">INDIGO</span></div>
         <video id="act-video" playsinline></video>
         <iframe id="act-iframe" title="SyllaBurn Video Stage" allow="autoplay; fullscreen"></iframe>
         <div class="screen-idle" id="screen-idle">
@@ -752,6 +1115,25 @@
         <button class="sb-chip" id="btn-cc" title="Ondertiteling aan/uit">CC</button>
         <button class="sb-chip" id="btn-fs" title="Volledig scherm">⤢</button>
       </div>
+
+      <!-- Authentic GBA SP Screen-Bezel Chin Silkscreen Logo -->
+      <div class="bezel-brand-chin" aria-label="SyllaCette SP By Lesistius">
+        <svg class="gba-wordmark" viewBox="0 0 214 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <text x="5" y="21.5" fill="currentColor" font-family="'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="18.5" font-weight="900" font-style="italic" letter-spacing="-0.4" transform="skewX(-7)">SYLLA</text>
+          <g stroke="currentColor" stroke-width="2.35" stroke-linecap="square" stroke-linejoin="round" fill="none">
+            <path d="M 85 11.2 L 75 11.2 Q 71.5 11.2 71.5 14.8 L 71.5 17.2 Q 71.5 20.8 75 20.8 L 85 20.8"/>
+            <path d="M 103 11.2 L 90.5 11.2 L 90.5 20.8 L 103 20.8 M 90.5 16 L 100 16"/>
+            <path d="M 107.5 11.2 L 122 11.2 M 114.75 11.2 L 114.75 20.8"/>
+            <path d="M 126 11.2 L 140.5 11.2 M 133.25 11.2 L 133.25 20.8"/>
+            <path d="M 157.5 11.2 L 145 11.2 L 145 20.8 L 157.5 20.8 M 145 16 L 154.5 16"/>
+          </g>
+          <g stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M 184 9.0 Q 184 6.6 180.2 6.6 L 170.3 6.6 Q 166.5 6.6 166.5 10.0 L 166.5 10.5 Q 166.5 13.8 170.3 13.8 L 180.2 13.8 Q 184 13.8 184 17.3 L 184 17.8 Q 184 21.1 180.2 21.1 L 169.5 21.1 Q 166.5 21.1 166.5 19.0"/>
+            <path d="M 190 21.1 L 190 6.6 L 202.5 6.6 Q 207.5 6.6 207.5 10.8 L 207.5 11.2 Q 207.5 15.3 202.5 15.3 L 190 15.3"/>
+          </g>
+        </svg>
+        <span class="brand-by">By Lesistius</span>
+      </div>
     </section>
   </section>
 </main>
@@ -768,7 +1150,21 @@ __GSAP_JS_BUNDLE__
 
   const SHELF = __SHELF_PAYLOAD__;
   const TOWERS = SHELF.towers || [];
-  const SPEEDS = [1, 2, 3, 0.25, 0.5, 0.75];
+  const SHELLS = [
+    { id: 'indigo',     label: 'INDIGO · LAUNCH',      meta: '#443B96' },
+    { id: 'arctic',     label: 'ARCTIC · WHITE',       meta: '#EFF2F7' },
+    { id: 'glacier',    label: 'GLACIER · MILKY BLUE', meta: '#B4D3EA' },
+    { id: 'fuchsia',    label: 'FUCHSIA · CLEAR PINK', meta: '#CF3589' },
+    { id: 'black',      label: 'BLACK · JET ONYX',     meta: '#171B24' },
+    { id: 'spice',      label: 'SPICE · JAPAN ORANGE', meta: '#E5600E' },
+    { id: 'platinum',   label: 'PLATINUM · METALLIC',  meta: '#CBD1DC' },
+    { id: 'gold',       label: 'GOLD · JAPAN LIMITED', meta: '#D6B458' },
+    { id: 'midnight',   label: 'MIDNIGHT BLUE · TRU',  meta: '#172B6C' },
+    { id: 'target_red', label: 'TARGET RED · US',      meta: '#BE1D2E' },
+    { id: 'grape',      label: 'TARGET GRAPE · US',    meta: '#6334B8' },
+  ];
+  const SHELL_IDS = SHELLS.map((s) => s.id);
+  const SPEEDS = [1, 1.25, 1.5, 2, 3, 0.25, 0.5, 0.75];
 
   const fmt = (s) => {
     const n = Math.max(0, Math.floor(Number(s) || 0));
@@ -808,7 +1204,7 @@ __GSAP_JS_BUNDLE__
     mediaTime: 0,
     mediaDur: 0,
     flipping: false,
-    theme: localStorage.getItem('syllaburn_theme') || 'light',
+    theme: localStorage.getItem('syllacette_shell') || 'indigo',
   };
 
   const chapterWindow = document.getElementById('chapter-window');
@@ -863,15 +1259,32 @@ __GSAP_JS_BUNDLE__
     return bulge + 12 * Math.sin(norm * Math.PI * 0.5);
   }
 
-  function applyTheme(t) {
-    state.theme = t === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', state.theme);
-    btnTheme.textContent = state.theme === 'dark' ? '☀' : '☾';
+  let shellToastTimer = 0;
+  function applyTheme(t, showToast = false) {
+    const mapped = t === 'light' ? 'arctic' : (t === 'dark' ? 'black' : t);
+    const entry = SHELLS.find((s) => s.id === mapped) || SHELLS[0];
+    state.theme = entry.id;
+    document.documentElement.setAttribute('data-theme', entry.id);
+    btnTheme.title = `Kleur: ${entry.label} (klik voor volgende)`;
     const meta = document.getElementById('meta-theme-color');
-    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#171B24' : '#E2E5EC');
-    try { localStorage.setItem('syllaburn_theme', state.theme); } catch (_) {}
+    if (meta) meta.setAttribute('content', '#000000');
+    try { localStorage.setItem('syllacette_shell', entry.id); } catch (_) {}
+    if (showToast) {
+      const toast = document.getElementById('shell-toast');
+      const lbl = document.getElementById('shell-toast-lbl');
+      if (toast && lbl) {
+        lbl.textContent = entry.label;
+        toast.classList.add('show');
+        clearTimeout(shellToastTimer);
+        shellToastTimer = setTimeout(() => toast.classList.remove('show'), 1400);
+      }
+    }
   }
-  applyTheme(state.theme);
+  function cycleTheme() {
+    const idx = Math.max(0, SHELL_IDS.indexOf(state.theme));
+    applyTheme(SHELL_IDS[(idx + 1) % SHELL_IDS.length], true);
+  }
+  applyTheme(state.theme, false);
 
   function setAccent(hex) {
     document.documentElement.style.setProperty('--ch-accent', hex || '#E5B84B');
@@ -1111,7 +1524,7 @@ __GSAP_JS_BUNDLE__
 
   function applyPlaybackRate() {
     const rate = SPEEDS[state.speedIdx];
-    const lbl = rate >= 1 ? `×${rate}` : `×${rate.toFixed(2)}`;
+    const lbl = Number.isInteger(rate) ? `×${rate}` : (rate === 1.5 ? '×1.5' : `×${rate.toFixed(2)}`);
     btnSpeed.textContent = lbl;
     btnSpeed.classList.toggle('faster', rate > 1);
     btnSpeed.classList.toggle('slower', rate < 1);
@@ -1271,8 +1684,8 @@ __GSAP_JS_BUNDLE__
     }
   };
   btnTheme.onclick = () => {
-    playClick('cassette');
-    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    playClick('speed');
+    cycleTheme();
   };
   btnPlay.onclick = togglePlayPause;
   document.getElementById('btn-prev').onclick = () => stepCassette(-1);
@@ -1335,7 +1748,9 @@ __GSAP_JS_BUNDLE__
   window.__CD_SHELF_API__ = {
     loadDisc: (cIdx, dIdx) => selectAndPlayCassette(cIdx, dIdx),
     switchChapter,
-    setTheme: applyTheme,
+    setTheme: (id) => applyTheme(id, true),
+    cycleTheme,
+    getShells: () => SHELL_IDS.slice(),
     cycleSpeed: () => btnSpeed.click(),
     getActiveCode: () => (TOWERS[state.chapterIdx] && TOWERS[state.chapterIdx].code) || '',
     getPrismSides: () => N_CH,

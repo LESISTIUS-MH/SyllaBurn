@@ -18,6 +18,7 @@ from typing import Any
 import numpy as np
 
 from .chatterbox_tts import synth_chatterbox_cloud
+from .gemini_tts import synth_gemini_tts
 from .piper_tts import PAUSE_TAG_RE, split_prosody_segments, synth_piper_local
 from .renderer import FFMPEG
 from .voice import (
@@ -64,8 +65,29 @@ def _decode_16k_mono(audio_path: Path) -> np.ndarray:
 
 
 def _align_external_audio_whisper(audio_path: Path, language: str | None = None) -> list[dict[str, Any]] | None:
-    """Run local Whisper word-level alignment (faster-whisper or openai-whisper) on any external audio file."""
+    """Run local Whisper word-level alignment (faster-whisper or openai-whisper) with SHA-256 disk caching."""
+    import hashlib
+    import json
+
     lang_code = language.split("-")[0].lower() if language else None
+    cache_path: Path | None = None
+    try:
+        h = hashlib.sha256(audio_path.read_bytes()).hexdigest()[:16]
+        cache_path = audio_path.parent / f"whisper_align_{lang_code or 'auto'}_{h}.json"
+        if cache_path.exists() and cache_path.stat().st_size > 20:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(cached, list) and cached:
+                return cached
+    except Exception:
+        cache_path = None
+
+    def _save_cache(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if cache_path is not None and words:
+            try:
+                cache_path.write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
+        return words
 
     if importlib.util.find_spec("faster_whisper"):
         try:
@@ -81,7 +103,7 @@ def _align_external_audio_whisper(audio_path: Path, language: str | None = None)
                     if txt:
                         words.append({"word": txt, "start": round(float(w.start), 3), "end": round(float(w.end), 3)})
             if words:
-                return words
+                return _save_cache(words)
         except Exception:
             pass
 
@@ -97,7 +119,7 @@ def _align_external_audio_whisper(audio_path: Path, language: str | None = None)
                 if txt:
                     words.append({"word": txt, "start": round(float(w["start"]), 3), "end": round(float(w["end"]), 3)})
         if words:
-            return words
+            return _save_cache(words)
 
     return None
 
@@ -140,50 +162,87 @@ async def _synth_edge_prosody_segments(
     base_rate: str,
     work_dir: Path,
 ) -> tuple[np.ndarray, list[dict[str, Any]]]:
-    """Synthesize sentence-by-sentence via edge-tts with documentary cadence, pitch inflection, and beat pauses."""
+    """Synthesize sentence-by-sentence via edge-tts with documentary cadence, pitch inflection, caching, and zero-drift sync."""
+    import hashlib
+    import json
     import edge_tts
+    from .chatterbox_tts import _weighted_words_for_chunk
 
     segments = split_prosody_segments(text_with_pauses, default_pause_s=0.45)
+    seg_dir = work_dir / "edge_segs"
+    seg_dir.mkdir(parents=True, exist_ok=True)
+    sem = asyncio.Semaphore(4)
+
+    async def _fetch_one(idx: int, seg: dict[str, Any]) -> tuple[Path, list[dict[str, Any]]]:
+        sent = seg["text"]
+        kind = seg["kind"]
+        # Keep pitch natural (+0Hz) so Edge Neural's native human prosody isn't artificially warped between sentences;
+        # use subtle cadence shifts (-4% to -7%) + crisp breathing pauses instead of robotic slow-mo pitch jumps.
+        if kind == "question":
+            rate_str, pitch_str = "-6%", "+0Hz"
+        elif kind == "emphasis":
+            rate_str, pitch_str = "-7%", "+0Hz"
+        elif kind == "suspense":
+            rate_str, pitch_str = "-6%", "+0Hz"
+        else:
+            rate_str = "-4%" if base_rate in ("+2%", "+4%", "+0%", "0%", "-7%", "-10%") else base_rate
+            pitch_str = "+0Hz"
+
+        sig = hashlib.sha256(f"edge-v2|{voice}|{rate_str}|{pitch_str}|{sent}".encode("utf-8")).hexdigest()[:16]
+        seg_mp3 = seg_dir / f"seg_{idx:03d}_{sig}.mp3"
+        seg_wb_json = seg_dir / f"seg_{idx:03d}_{sig}.json"
+        if seg_mp3.exists() and seg_mp3.stat().st_size > 200 and seg_wb_json.exists():
+            try:
+                return seg_mp3, json.loads(seg_wb_json.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+
+        async with sem:
+            last_err: Exception | None = None
+            for attempt in range(3):
+                try:
+                    comm = edge_tts.Communicate(sent, voice=voice, rate=rate_str, pitch=pitch_str, boundary="WordBoundary")
+                    raw_wb: list[dict[str, Any]] = []
+                    with open(seg_mp3, "wb") as f:
+                        async for chunk in comm.stream():
+                            if chunk["type"] == "audio":
+                                f.write(chunk["data"])
+                            elif chunk["type"] == "WordBoundary":
+                                start_s = chunk["offset"] / 10_000_000.0
+                                dur_s = chunk["duration"] / 10_000_000.0
+                                raw_wb.append({
+                                    "word": chunk["text"],
+                                    "start": round(start_s, 3),
+                                    "end": round(start_s + dur_s, 3),
+                                })
+                    if seg_mp3.stat().st_size > 200:
+                        seg_wb_json.write_text(json.dumps(raw_wb, ensure_ascii=False), encoding="utf-8")
+                        return seg_mp3, raw_wb
+                except Exception as exc:
+                    last_err = exc
+                    await asyncio.sleep(0.5 * (attempt + 1))
+            if last_err is not None:
+                raise last_err
+            return seg_mp3, []
+
+    fetched = await asyncio.gather(*[_fetch_one(i, s) for i, s in enumerate(segments)])
+
     pcm_parts: list[np.ndarray] = []
     all_words: list[dict[str, Any]] = []
     cursor_s = 0.0
-    seg_dir = work_dir / "edge_segs"
-    seg_dir.mkdir(parents=True, exist_ok=True)
 
-    for idx, seg in enumerate(segments):
+    for seg, (seg_mp3, raw_wb) in zip(segments, fetched):
         sent = seg["text"]
-        kind = seg["kind"]
-        if kind == "question":
-            rate_str, pitch_str = "-10%", "+3Hz"
-        elif kind == "emphasis":
-            rate_str, pitch_str = "-12%", "-2Hz"
-        elif kind == "suspense":
-            rate_str, pitch_str = "-11%", "-1Hz"
-        else:
-            rate_str = "-7%" if base_rate in ("+2%", "+4%", "+0%", "0%") else base_rate
-            pitch_str = "+0Hz"
-
-        seg_mp3 = seg_dir / f"seg_{idx:03d}.mp3"
-        comm = edge_tts.Communicate(sent, voice=voice, rate=rate_str, pitch=pitch_str, boundary="WordBoundary")
-        seg_words: list[dict[str, Any]] = []
-        with open(seg_mp3, "wb") as f:
-            async for chunk in comm.stream():
-                if chunk["type"] == "audio":
-                    f.write(chunk["data"])
-                elif chunk["type"] == "WordBoundary":
-                    start_s = chunk["offset"] / 10_000_000.0
-                    dur_s = chunk["duration"] / 10_000_000.0
-                    seg_words.append({
-                        "word": chunk["text"],
-                        "start": round(cursor_s + start_s, 3),
-                        "end": round(cursor_s + start_s + dur_s, 3),
-                    })
-
         pcm = _decode_audio_to_pcm(seg_mp3)
         dur_s = len(pcm) / SAMPLE_RATE
-        if not seg_words:
-            from .chatterbox_tts import _weighted_words_for_chunk
-
+        expected_tokens = re.findall(r"\S+", sent)
+        if raw_wb and len(raw_wb) == len(expected_tokens):
+            seg_words = [
+                {"word": w["word"], "start": round(cursor_s + w["start"], 3), "end": round(cursor_s + w["end"], 3)}
+                for w in raw_wb
+            ]
+        else:
+            # Keep exact 1:1 token count with parse_bookmarks() so multi-word/hyphenated Dutch never drifts bookmarks!
             seg_words = _weighted_words_for_chunk(sent, cursor_s, dur_s)
         all_words.extend(seg_words)
         pcm_parts.append(pcm)
@@ -240,6 +299,17 @@ def prepare_word_aligned_audio(
     elif offline_silent:
         raw_pcm, words_raw = _synthetic_offline_beat(clean_narration, min_duration_s=4.0)
         align_method = "offline_synthetic"
+    elif engine == "gemini":
+        raw_pcm, chunk_words, stitched_wav, canonical_voice = synth_gemini_tts(
+            text_with_pauses=narration_with_pauses,
+            work_dir=work_dir,
+            language=language,
+            voice_name=voice_override or spec.get("voice"),
+            style=spec.get("voice_style"),
+        )
+        words_raw = chunk_words
+        align_method = "gemini_3_8_flash_tts_aligned"
+        voice = f"gemini:{canonical_voice}"
     elif engine == "piper":
         raw_pcm, chunk_words, stitched_wav, canonical_voice = synth_piper_local(
             text=narration_with_pauses,

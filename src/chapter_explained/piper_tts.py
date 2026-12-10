@@ -145,8 +145,8 @@ def synth_piper_local(
     work_dir: Path,
     language: str = "nl",
     voice_name: str | None = None,
-    length_scale: float = 1.18,
-    pause_between_sentences_s: float = 0.46,
+    length_scale: float = 1.30,
+    pause_between_sentences_s: float = 0.48,
 ) -> tuple[np.ndarray, list[dict[str, Any]], Path, str]:
     """Synthesize full narration locally on CPU via Piper ONNX with documentary prosody & beat pauses.
 
@@ -183,13 +183,17 @@ def synth_piper_local(
         sent = seg["text"]
         kind = seg["kind"]
         if kind == "question":
-            cfg = SynthesisConfig(length_scale=length_scale * 1.04, noise_scale=0.84, noise_w_scale=0.95, normalize_audio=True)
+            cfg = SynthesisConfig(length_scale=length_scale * 1.05, noise_scale=0.86, noise_w_scale=0.96, normalize_audio=True)
+            gain = 1.03
         elif kind == "emphasis":
-            cfg = SynthesisConfig(length_scale=length_scale * 1.07, noise_scale=0.82, noise_w_scale=0.92, normalize_audio=True)
+            cfg = SynthesisConfig(length_scale=length_scale * 1.09, noise_scale=0.84, noise_w_scale=0.94, normalize_audio=True)
+            gain = 1.12
         elif kind == "suspense":
-            cfg = SynthesisConfig(length_scale=length_scale * 1.08, noise_scale=0.80, noise_w_scale=0.90, normalize_audio=True)
+            cfg = SynthesisConfig(length_scale=length_scale * 1.10, noise_scale=0.80, noise_w_scale=0.90, normalize_audio=True)
+            gain = 0.94
         else:
             cfg = SynthesisConfig(length_scale=length_scale, noise_scale=0.76, noise_w_scale=0.88, normalize_audio=True)
+            gain = 1.00
 
         sent_chunks: list[np.ndarray] = []
         src_sr = 22050
@@ -212,6 +216,8 @@ def synth_piper_local(
                 start_i = max(0, int(nz[0]) - int(0.03 * SAMPLE_RATE))
                 end_i = min(len(pcm), int(nz[-1]) + int(0.08 * SAMPLE_RATE))
                 pcm = pcm[start_i:end_i]
+            if gain != 1.0:
+                pcm = np.tanh(pcm * gain * 1.05) / 1.05
 
         dur_s = len(pcm) / SAMPLE_RATE
         all_words.extend(_weighted_words_for_chunk(sent, cursor_s, dur_s))

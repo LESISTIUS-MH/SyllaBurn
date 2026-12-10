@@ -106,15 +106,10 @@ def synth_sfx(kind: str, sr: int = SAMPLE_RATE) -> np.ndarray:
 
 
 def synth_editorial_music_bed(total_samples: int, sr: int = SAMPLE_RATE) -> np.ndarray:
-    """Synthesize a clean, warm, minimalist 96-BPM plucked/Rhodes ambient bed (100% original)."""
-    dur_s = total_samples / sr
-    t = np.linspace(0, dur_s, total_samples, endpoint=False, dtype=np.float32)
-    bed = np.zeros(total_samples, dtype=np.float32)
-
+    """Synthesize a clean, warm, minimalist 96-BPM plucked/Rhodes ambient bed (100% original, fast tiled 4-bar loop)."""
     bpm = 96.0
     beat_s = 60.0 / bpm
     step_s = beat_s / 2.0  # eighth notes
-    # Subtle 4-bar minor/major-7th documentary progression: Dm9 -> Bbmaj7 -> Fmaj7 -> Asus4
     chords = [
         [146.83, 220.00, 261.63, 329.63],
         [116.54, 174.61, 220.00, 293.66],
@@ -122,37 +117,39 @@ def synth_editorial_music_bed(total_samples: int, sr: int = SAMPLE_RATE) -> np.n
         [110.00, 164.81, 220.00, 293.66],
     ]
     bar_s = beat_s * 4.0
+    loop_dur_s = bar_s * len(chords)  # exact 4-bar period (10.0s at 96 BPM)
+    loop_samples = max(1, int(round(loop_dur_s * sr)))
+    loop_buf = np.zeros(loop_samples + sr, dtype=np.float32)
 
-    # Gentle muted pulse plucks
-    n_steps = int(dur_s / step_s) + 1
+    n_steps = len(chords) * 8
     for step in range(n_steps):
-        t0 = step * step_s
-        idx0 = int(t0 * sr)
-        if idx0 >= total_samples:
-            break
+        idx0 = int(round(step * step_s * sr))
         chord = chords[(step // 8) % len(chords)]
         note_hz = chord[step % len(chord)]
-        # Soft accent pattern (skip some off-beats for breathing space)
         vel = 0.065 if (step % 4 == 0) else (0.04 if (step % 2 == 0) else 0.022)
-        note_len = min(int(0.55 * sr), total_samples - idx0)
+        note_len = int(0.55 * sr)
         tn = np.linspace(0, note_len / sr, note_len, endpoint=False, dtype=np.float32)
         pluck = (np.sin(2 * np.pi * note_hz * tn) + 0.18 * np.sin(4 * np.pi * note_hz * tn)) * (
             (1.0 - np.exp(-tn * 90.0)) * np.exp(-tn * 5.2)
         )
-        bed[idx0 : idx0 + note_len] += pluck * vel
+        loop_buf[idx0 : idx0 + note_len] += pluck * vel
 
-    # Soft warm pad root underneath
-    for bar in range(int(dur_s / bar_s) + 1):
-        idx0 = int(bar * bar_s * sr)
-        if idx0 >= total_samples:
-            break
-        root = chords[bar % len(chords)][0] * 0.5
-        seg_len = min(int(bar_s * sr), total_samples - idx0)
+    # Wrap tail seamlessly back to loop start
+    tail_len = len(loop_buf) - loop_samples
+    loop_buf[:tail_len] += loop_buf[loop_samples:]
+    loop_bed = loop_buf[:loop_samples].copy()
+
+    for bar in range(len(chords)):
+        idx0 = int(round(bar * bar_s * sr))
+        root = chords[bar][0] * 0.5
+        seg_len = min(int(round(bar_s * sr)), loop_samples - idx0)
         tb = np.linspace(0, seg_len / sr, seg_len, endpoint=False, dtype=np.float32)
         env = np.sin(np.pi * tb / (seg_len / sr)) ** 0.4
-        bed[idx0 : idx0 + seg_len] += np.sin(2 * np.pi * root * tb) * env * 0.045
+        loop_bed[idx0 : idx0 + seg_len] += np.sin(2 * np.pi * root * tb) * env * 0.045
 
-    return _lowpass(bed, 2400.0, sr)
+    loop_bed = _lowpass(loop_bed, 2400.0, sr)
+    reps = (total_samples // loop_samples) + 1
+    return np.tile(loop_bed, reps)[:total_samples].astype(np.float32)
 
 
 def mix_audio_track(

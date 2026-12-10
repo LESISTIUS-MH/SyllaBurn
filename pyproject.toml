@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "syllaburn"
-version = "0.1.0"
-description = "Compile documents and lecture decks into synchronized GSAP motion explainers, Three.js 3D CD-tower libraries, and single-file offline HTML bundles."
+version = "0.2.0"
+description = "SyllaCette SP — Compile academic syllabi and lecture decks into GSAP 3.13 visual-metaphor explainers, neural voiceovers, and tactile offline GBA-SP cassette consoles."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -44,6 +44,7 @@ Repository = "https://github.com/LESISTIUS-MH/SyllaBurn"
 Issues = "https://github.com/LESISTIUS-MH/SyllaBurn/issues"
 
 [project.scripts]
+syllacette = "chapter_explained.cli:main"
 syllaburn = "chapter_explained.cli:main"
 chapter-explained = "chapter_explained.cli:main"
 

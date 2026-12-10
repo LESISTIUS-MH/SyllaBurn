@@ -13,23 +13,51 @@ Think **"Honey -> Bee -> Hive"** or the **"WW1 orange biplane flying into a map 
 
 ## Non-Negotiable Pedagogy & Visual Storytelling Laws
 
-0. **EXPLAIN FROM 0% TO 100% — ZERO ASSUMED PRIOR KNOWLEDGE.**
+0. **MENTAL FOLDER STRUCTURE FIRST — THEN NATURAL CASSETTE SLICING (ZERO REPETITION).**
+   - **Never** invent arbitrary 2–3 minute splits before understanding the whole chapter's structure.
+   - **Phase 1 — Build the Concept Tree (`concept_tree`):** Before writing a single script line, map the entire chapter into a strict hierarchical folder tree (Single Source of Truth — every concept lives in **one** node):
+     ```
+     Chapter Root (e.g. Beslag)
+     ├── 0. Foundation (what is it in the real world, why does it exist?)
+     ├── 1. Branch A (e.g. Bewarend beslag)
+     │   ├── General conditions
+     │   ├── Sub-branch A1 (Roerend)
+     │   ├── Sub-branch A2 (Onroerend)
+     │   └── Sub-branch A3 (Onder derden)
+     │       ├── Case 1 (Met machtiging)
+     │       └── Case 2 (Zonder machtiging)
+     └── 2. Branch B (e.g. Uitvoerend beslag)
+         └── ...
+     ```
+   - **Phase 2 — Estimate Real 0% → 100% Teaching Duration per Branch:** Calculate how long each branch genuinely needs at calm documentary cadence (~125–140 words/min + visual pauses + concrete examples + exam traps).
+   - **Phase 3 — Slice Cassettes ONLY at Natural Tree Boundaries:**
+     - **Never** chop inside a tightly coupled parent→child chain (doing so forces you to re-explain the parent concept 5–10× across separate videos).
+     - Let a cohesive branch become **one complete cassette** (whether that is **4 min, 8 min, or 14 min** — length follows the knowledge tree, never an artificial timer!).
+     - Later cassettes may reference an earlier branch in 1 brief callback sentence instead of re-teaching it from scratch.
+   - **The Concept Tree IS the Visual Camera World:** Start on the parent landscape, then physically zoom `#cam` *into* Branch A → Sub-branch A3 → Case 1 vs. Case 2 so the viewer builds a lasting spatial mental map of the folder hierarchy.
+
+1. **EXPLAIN FROM 0% TO 100% — ZERO ASSUMED PRIOR KNOWLEDGE.**
    - **Never** treat the video as a quick recap for someone who already knows the jargon. Teach every chapter as if the viewer is encountering the subject for the **very first time**.
    - **Concrete Reality Before Jargon:** Before naming an article, formula, or technical term (e.g., *service of process / betekening*, *notice / kennisgeving*, *forfeiture deadline / vervaltermijn*), ALWAYS explain in plain everyday language: **(a) what it literally is in the real world, (b) who performs it, (c) why the rule exists, and (d) what breaks if you get it wrong.**
    - **Visualize the Explanation Itself:** Don't just put an abstract badge on screen — depict the concrete real-world mechanism (e.g., a bailiff knocking on a house door vs. a clerk mailing a letter to a mailbox; a safe waiting-period buffer vs. a deadline cliff) so the viewer *sees* why the rule works.
-   - **Give Concepts Room to Breathe:** Explaining from 0% to 100% requires proper pacing (~2–3 min per act, ~10–18 min per chapter) — never cram 6 doctrines into 60 seconds.
 
-1. **NO POWERPOINT SLIDES & NO BULLET LISTS.**
-   - **Never** lay out `<rect>` boxes filled with 3–5 bullet sentences and cross-fade to the next box.
-   - **Hard screen-density ceiling:** keep **≤ 15–20 visible words** on screen at any instant (2–5 word headlines, numbers, statutory articles, or single-word labels on physical diagrams). The voice carries the explanation; the screen visualizes the mechanism.
-2. **ONE CONTINUOUS PHYSICAL WORLD (Spatial Morphing & Camera Fly-Throughs).**
+2. **NO POWERPOINT SLIDES, NO CARD-GRIDS & NO BULLET LISTS (TRUE PHYSICAL VISUALIZATION — WPO 5 CASSETTE 1 GOLD STANDARD).**
+   - **Never** lay out 2–3 rectangular `<rect>` cards filled with an icon + title + 3 text lines and fade them in one by one — that is a glorified PowerPoint slide, NOT visual storytelling.
+   - **Every concept MUST be physically enacted by drawn props and motion** (Gold Standard: *WPO 5 Cassette 1*): a baseball bat swinging at a front door and hitting a stop barrier; an X-ray beam sweeping across a living room shielding schoolbags while seizing an espresso machine; a drawn IKEA wardrobe crossed out for future goods; a translucent glass bell jar dropping over a car so a Facebook Marketplace icon literally bounces off it; a sweeping radar firing scattered pellets vs. a focused laser beam.
+   - **Hard screen-density ceiling:** keep **≤ 15–20 visible words** on screen at any instant (short physical labels, numbers, and full statutory citations). The voice carries the explanation; the screen enacts the physical mechanism.
+   - **Mandatory Statutory / Formula Citation Format (NEVER BARE NUMBERS):** Whenever the narration mentions a legal article or statutory provision, it **MUST appear visibly on screen at that exact cue**, ALWAYS prefixed with **`ART.`** and followed by its **code/statute abbreviation** — e.g. **`ART. 3.36 BW`**, **`ART. 1413 GER.W.`**, **`ART. 40 WTG`**, **`ART. VI.83 WER`**, **`ART. 149 GW`**, **`ART. 458 SW.`**. Never display bare numbers like `3.36` or `861` without `ART.` and the statute name.
+   - **One Cassette at a Time (No Blind Bulk Generation):** Author, render, visually audit (`0 overlaps / 0 overflows / 0 clips`), and inspect keyframes **one cassette at a time** so quality never degrades into template/card shortcuts.
+3. **ONE CONTINUOUS PHYSICAL WORLD (Spatial Morphing, Camera Fly-Throughs & 4–7s Micro-Beats).**
    - Every transition from Concept A → Subconcept B must be **physical and continuous**:
      - Fly a hero object across the `#cam` panoramic world along a curved Bezier path via **`G.flyAlong(tl, '#hero', 'M ... C ...', dur, t)`** (`MotionPathPlugin`).
      - Morph any silhouette/icon smoothly into the next concept's shape via **`G.morphPath(tl, '#shape', pathA, pathB, dur, t)`** (`flubber` + GSAP).
      - Zoom `#cam` straight *through* a door, envelope, barrier, calendar date, or magnifying lens via **`G.camTo(tl, '#cam', cx, cy, zoom, rotDeg, dur, t)`** to reveal the subconcept's world inside.
      - Add organic hand-drawn documentary sketches, callout rings, arrows, and cross-hatched highlights via **`G.sketch('#layer', 'circle'|'rectangle'|'line'|'path', args, opts)`** (`rough.js`).
+   - **Zero Dead-Air Rhythm (4–7s Beat Rule):** Never let the screen sit static for > 12 seconds while the narrator talks through 3–5 points. Trigger a camera zoom (`G.camTo`), spotlight dim/highlight, animated prop, or Rough.js ink callout every **4–7 seconds**.
+   - **Zero Crossfade Word Bloat:** Finish `G.vacate(tl, '#phaseA', tNext - 0.55, 0.35)` at least `0.20s` *before* `#phaseB` fades in so `max_visible_words` never spikes above `24`.
+   - **Audio + Slide Dual-Source Cross-Check:** When lecture recordings exist alongside slides, ALWAYS cross-reference both — slides anchor exact spelling, statutory article numbers, and structure (never trust raw Whisper spelling on legal jargon), while audio anchors oral metaphors, intuition, and explicit *"not required in detail for the exam"* exclusions.
    - Use real open-source assets declared in `scene.json["assets"]` (`iconify` 200k+ SVGs, `archival` Wikimedia/Openverse CC0 photos, `local_cutout` die-cut paper stickers).
-3. **ZERO TEXT OVERFLOW & ZERO OVERLAPS (Mathematically Enforced).**
+4. **ZERO TEXT OVERFLOW & ZERO OVERLAPS (Mathematically Enforced).**
    - Put **`data-fit-width="<maxPx>"`** on EVERY `<text>` inside a box, badge, or banner — `choreo_stage.html` automatically calls `G.fitText()` using `getComputedTextLength()` so text **never protrudes outside its frame**.
    - Compute dynamic connectors from real rendered bounds with **`G.connect('#from', '#to', opts)`** — never guess arrow coordinates by hand.
    - Always oversize background planes by `120px` bleed (`x=-120, y=-120, w=2160, h=1320`).
@@ -39,9 +67,9 @@ Think **"Honey -> Bee -> Hive"** or the **"WW1 orange biplane flying into a map 
      - `clip_violations > 0` (any `<text>` clipped outside `1920×1080`)
      - Warns on `powerpoint_warning: true` (`max_visible_words > 26`).
    - **Visually inspect** `audit_contact_sheet.jpg` AND the full-res `qa_keyframes/*.png` before shipping.
-4. **EXPRESSIVE DOCUMENTARY PACING & BREATHING ROOM.**
+5. **EXPRESSIVE DOCUMENTARY PACING, NATURAL INTONATION & BREATHING ROOM.**
    - Write spoken scripts like a great documentary narrator — short punchy sentences, rhetorical questions (`?`), contrasts, and explicit **`<pause s="0.7"/>`** tags at visual reveals and scene morphs.
-   - Both `--tts piper` (local CPU, `length_scale=1.18`, dynamic per-sentence expressiveness) and `--tts edge` (sentence-by-sentence rate/pitch prosody) automatically slow down for questions (`?`) and punchlines (`!`), and inject `0.45–0.75s` breath pauses so animations have time to land.
+   - **Primary Voice (`--tts gemini`, default `Iapetus`):** Use Gemini 3.8 TTS (`gemini-3.8-flash-tts` with automatic `gemini-3.8-flash-lite-tts` fallback) in cohesive studio takes (~2,600 chars) with calm, natural conversational documentary phrasing (zero theatrics, zero robotic pitch-shifting). Never use Edge TTS (`--tts edge`) when the user has vetoed it; keep `--tts piper` strictly as a 100%-offline CPU fallback.
    - Keep background music `"off"` or `"drop"` on ~35–45% of cues so narration leads cleanly at **+13.2 dB**.
 
 ---

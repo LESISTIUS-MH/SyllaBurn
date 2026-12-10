@@ -97,7 +97,12 @@ def _extract_act_bundle(
     if src_audio.exists():
         compact_mp3 = act_dir / "_work" / f"audio_offline_{audio_bitrate}.mp3"
         compact_mp3.parent.mkdir(parents=True, exist_ok=True)
-        if not (compact_mp3.exists() and compact_mp3.stat().st_size > 1000):
+        needs_encode = not (
+            compact_mp3.exists()
+            and compact_mp3.stat().st_size > 1000
+            and compact_mp3.stat().st_mtime >= src_audio.stat().st_mtime
+        )
+        if needs_encode:
             subprocess.run(
                 [
                     FFMPEG, "-hide_banner", "-loglevel", "error", "-y",

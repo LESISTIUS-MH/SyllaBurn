@@ -310,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_scn = sub.add_parser("render-scene", help="Render a continuous GSAP word-synced SVG choreography scene (scene.json + choreography.js).")
     p_scn.add_argument("scene_dir", help="Directory containing scene.json and choreography.js")
-    p_scn.add_argument("--tts", choices=["edge", "piper", "chatterbox"], help="TTS engine: 'edge', 'piper' (free unlimited local CPU Flemish/NL), or 'chatterbox' (cloud-GPU)")
+    p_scn.add_argument("--tts", choices=["edge", "piper", "chatterbox", "gemini"], help="TTS engine: 'gemini' (Gemini 3.8 Flash TTS), 'piper' (free local CPU), 'chatterbox', or 'edge'")
     p_scn.add_argument("--voice-ref", help="Optional 5-15s reference audio clip (.wav/.mp3) for Chatterbox zero-shot voice cloning")
     p_scn.add_argument("--no-audit", action="store_true", help="Skip automated overlap audit & contact sheet")
     add_render_flags(p_scn)
@@ -333,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_ep = sub.add_parser("render-episode", help="Compile a full 10-18 min multi-act chapter episode (episode.json -> 1 player + 1 MP4).")
     p_ep.add_argument("episode_json", help="Path to episode.json")
-    p_ep.add_argument("--tts", choices=["edge", "piper", "chatterbox"], help="TTS engine: 'edge', 'piper' (free unlimited local CPU, default AN-Vlaams nl_BE-rdh-medium), or 'chatterbox'")
+    p_ep.add_argument("--tts", choices=["edge", "piper", "chatterbox", "gemini"], help="TTS engine: 'gemini' (Gemini 3.8 Flash TTS), 'piper' (free local CPU), 'chatterbox', or 'edge'")
     p_ep.add_argument("--voice-ref", help="Built-in preset ('vlaams_rdh', 'vlaams_flemishguy', 'vlaams_nathalie') or 5-15s clip path")
     p_ep.add_argument("--no-audit", action="store_true", help="Skip per-act visual overlap audit")
     p_ep.add_argument("--skip-coverage-check", action="store_true", help="Allow rendering even if coverage_checklist has unmapped items")
